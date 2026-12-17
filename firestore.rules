@@ -1,0 +1,35 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function hasRole(role) {
+      return signedIn() &&
+        get(/databases/$(database)/documents/membres/$(request.auth.uid)).data.role == role;
+    }
+    function isAdmin() {
+      return hasRole('admin');
+    }
+
+    // Le catalogue est consultable par les membres connectés.
+    match /materiel/{materielId} {
+      allow read: if signedIn();
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /membres/{uid} {
+      allow create: if signedIn() && uid == request.auth.uid && request.resource.data.role == 'membre';
+      allow read: if signedIn() && (uid == request.auth.uid || isAdmin());
+      allow update: if signedIn() && (isAdmin() ||
+        (uid == request.auth.uid && request.resource.data.role == resource.data.role));
+      allow delete: if isAdmin();
+    }
+
+    match /emprunts/{id} {
+      allow create: if signedIn() &&
+        request.resource.data.membreId == request.auth.uid &&
+        request.resource.data.statut == 'en attente';
+      allow read: if isAdmin() || (signedIn() && resource.data.membreId == request.auth.uid);
+      allow update, delete: if isAdmin();
+    }
+  }
+}

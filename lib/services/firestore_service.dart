@@ -1,0 +1,32 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+
+class FirestoreService {
+  FirestoreService._();
+
+  static final _db = FirebaseFirestore.instance;
+
+  static Future<void> requestLoan({required String equipmentName}) async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) throw StateError('Connectez-vous pour demander un prêt.');
+    final member = await _db.collection('membres').doc(user.uid).get();
+    final data = member.data();
+    if (data == null) throw StateError('Profil membre introuvable.');
+    final now = DateTime.now();
+    await _db.collection('emprunts').add({
+      'membreId': user.uid,
+      'membreNom': data['nom'] ?? user.displayName ?? 'Membre',
+      'membreTelephone': data['telephone'] ?? '',
+      'materielNom': equipmentName,
+      'datePret': Timestamp.fromDate(now),
+      'dateRetourPrevue': Timestamp.fromDate(now.add(const Duration(days: 7))),
+      'dateRetourEffective': null,
+      'statut': 'en attente',
+    });
+  }
+
+  static Stream<QuerySnapshot<Map<String, dynamic>>> watchLoans() => _db
+      .collection('emprunts')
+      .orderBy('datePret', descending: true)
+      .snapshots();
+}
