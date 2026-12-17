@@ -1467,45 +1467,59 @@ class _MemberLoanRecord extends StatelessWidget {
       '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
 
   @override
-  Widget build(BuildContext context) => _SurfaceCard(
-    child: Row(
-      children: [
-        const CircleAvatar(
-          backgroundColor: Color(0xFFE6F3E8),
-          child: Icon(Icons.sports_outlined, color: _green),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                loan.materielNom,
-                style: const TextStyle(
-                  color: _ink,
-                  fontWeight: FontWeight.w700,
+  Widget build(BuildContext context) {
+    final statusColor = switch (loan.statut.toLowerCase()) {
+      'approuvé' || 'actif' || 'retourné' => _green,
+      'refusé' || 'en retard' => const Color(0xFFB5473B),
+      _ => const Color(0xFFB56A2A),
+    };
+    return _SurfaceCard(
+      child: Row(
+        children: [
+          const CircleAvatar(
+            backgroundColor: Color(0xFFE6F3E8),
+            child: Icon(Icons.sports_outlined, color: _green),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  loan.materielNom,
+                  style: const TextStyle(
+                    color: _ink,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Demandé le ${_date(loan.datePret)} · retour prévu le ${_date(loan.dateRetourPrevue)}',
-                style: const TextStyle(color: _muted, fontSize: 11),
-              ),
-            ],
+                const SizedBox(height: 4),
+                Text(
+                  'Demandé le ${_date(loan.datePret)} · retour prévu le ${_date(loan.dateRetourPrevue)}',
+                  style: const TextStyle(color: _muted, fontSize: 11),
+                ),
+              ],
+            ),
           ),
-        ),
-        const SizedBox(width: 8),
-        Text(
-          loan.statut,
-          style: const TextStyle(
-            color: _green,
-            fontWeight: FontWeight.w700,
-            fontSize: 11,
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+            decoration: BoxDecoration(
+              color: statusColor.withValues(alpha: .12),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Text(
+              loan.statut,
+              style: TextStyle(
+                color: statusColor,
+                fontWeight: FontWeight.w700,
+                fontSize: 11,
+              ),
+            ),
           ),
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 }
 
 class _LoanCard extends StatelessWidget {
