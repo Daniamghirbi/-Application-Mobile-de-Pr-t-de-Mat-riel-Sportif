@@ -39,4 +39,9 @@ class FirestoreService {
       .collection('emprunts')
       .orderBy('datePret', descending: true)
       .snapshots();
+
+  static Future<void> updateLoanStatus({
+    required String loanId,
+    required String status,
+  }) => _db.collection('emprunts').doc(loanId).update({'statut': status});
 }

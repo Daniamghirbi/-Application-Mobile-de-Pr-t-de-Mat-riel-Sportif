@@ -2557,7 +2557,7 @@ class _AdminLoanRecords extends StatelessWidget {
         return Column(
           children: [
             for (final loan in loans) ...[
-              _AdminLoanCard(data: loan.data()),
+              _AdminLoanCard(id: loan.id, data: loan.data()),
               const SizedBox(height: 8),
             ],
           ],
@@ -2568,8 +2568,19 @@ class _AdminLoanRecords extends StatelessWidget {
 }
 
 class _AdminLoanCard extends StatelessWidget {
-  const _AdminLoanCard({required this.data});
+  const _AdminLoanCard({required this.id, required this.data});
+  final String id;
   final Map<String, dynamic> data;
+
+  Future<void> _changeStatus(BuildContext context, String status) async {
+    try {
+      await FirestoreService.updateLoanStatus(loanId: id, status: status);
+      if (context.mounted) _showNotice(context, 'Statut du prêt mis à jour.');
+    } catch (error) {
+      if (context.mounted)
+        _showNotice(context, 'Échec de la mise à jour : $error');
+    }
+  }
 
   String _date(Object? value) {
     DateTime? date;
@@ -2607,6 +2618,24 @@ class _AdminLoanCard extends StatelessWidget {
             fontSize: 11,
           ),
         ),
+        if (data['statut'] == 'en attente') ...[
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            children: [
+              TextButton.icon(
+                onPressed: () => _changeStatus(context, 'approuvé'),
+                icon: const Icon(Icons.check_circle_outline),
+                label: const Text('Valider'),
+              ),
+              TextButton.icon(
+                onPressed: () => _changeStatus(context, 'refusé'),
+                icon: const Icon(Icons.cancel_outlined),
+                label: const Text('Refuser'),
+              ),
+            ],
+          ),
+        ],
       ],
     ),
   );
