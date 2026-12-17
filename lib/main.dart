@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'services/auth_service.dart';
 import 'services/firestore_service.dart';
 import 'utils/firebase_config.dart';
+import 'models/emprunt.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -1337,23 +1338,7 @@ class LoansPage extends StatelessWidget {
           trailing: '2 éléments',
         ),
         const SizedBox(height: 12),
-        const _LoanCard(
-          name: 'Ballon de football',
-          category: 'Football · Taille 5',
-          icon: Icons.sports_soccer_rounded,
-          due: 'Retour prévu le 19 oct.',
-          progress: .68,
-          color: Color(0xFFE6F3E8),
-        ),
-        const SizedBox(height: 12),
-        const _LoanCard(
-          name: 'Raquette de tennis',
-          category: 'Tennis · Adulte',
-          icon: Icons.sports_tennis_rounded,
-          due: 'Retour prévu le 22 oct.',
-          progress: .36,
-          color: Color(0xFFFFF2D9),
-        ),
+        const _MemberLoanList(),
         const SizedBox(height: 23),
         const _SectionHeading(
           title: 'Réservation en attente',
@@ -1405,6 +1390,118 @@ class LoansPage extends StatelessWidget {
               _showNotice(context, 'Ouverture du lecteur QR (démo)'),
           icon: const Icon(Icons.qr_code_scanner_rounded),
           label: const Text('Scanner un QR code pour le retour'),
+        ),
+      ],
+    ),
+  );
+}
+
+class _MemberLoanList extends StatelessWidget {
+  const _MemberLoanList();
+
+  @override
+  Widget build(BuildContext context) {
+    if (!FirebaseConfig.isConfigured) {
+      return const Column(
+        children: [
+          _LoanCard(
+            name: 'Ballon de football',
+            category: 'Football · Taille 5',
+            icon: Icons.sports_soccer_rounded,
+            due: 'Retour prévu le 19 oct.',
+            progress: .68,
+            color: Color(0xFFE6F3E8),
+          ),
+          SizedBox(height: 12),
+          _LoanCard(
+            name: 'Raquette de tennis',
+            category: 'Tennis · Adulte',
+            icon: Icons.sports_tennis_rounded,
+            due: 'Retour prévu le 22 oct.',
+            progress: .36,
+            color: Color(0xFFFFF2D9),
+          ),
+        ],
+      );
+    }
+
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: FirestoreService.watchMemberLoans(),
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return _SurfaceCard(
+            child: Text('Impossible de charger vos prêts : ${snapshot.error}'),
+          );
+        }
+        if (!snapshot.hasData) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        final loans =
+            snapshot.data!.docs
+                .map((doc) => Emprunt.fromMap(doc.id, doc.data()))
+                .toList()
+              ..sort((a, b) => b.datePret.compareTo(a.datePret));
+        if (loans.isEmpty) {
+          return const _SurfaceCard(
+            child: Text('Vous n’avez pas encore de demande de prêt.'),
+          );
+        }
+        return Column(
+          children: [
+            for (var i = 0; i < loans.length; i++) ...[
+              _MemberLoanRecord(loan: loans[i]),
+              if (i < loans.length - 1) const SizedBox(height: 12),
+            ],
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _MemberLoanRecord extends StatelessWidget {
+  const _MemberLoanRecord({required this.loan});
+  final Emprunt loan;
+
+  String _date(DateTime date) =>
+      '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
+
+  @override
+  Widget build(BuildContext context) => _SurfaceCard(
+    child: Row(
+      children: [
+        const CircleAvatar(
+          backgroundColor: Color(0xFFE6F3E8),
+          child: Icon(Icons.sports_outlined, color: _green),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                loan.materielNom,
+                style: const TextStyle(
+                  color: _ink,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Demandé le ${_date(loan.datePret)} · retour prévu le ${_date(loan.dateRetourPrevue)}',
+                style: const TextStyle(color: _muted, fontSize: 11),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        Text(
+          loan.statut,
+          style: const TextStyle(
+            color: _green,
+            fontWeight: FontWeight.w700,
+            fontSize: 11,
+          ),
         ),
       ],
     ),

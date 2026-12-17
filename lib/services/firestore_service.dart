@@ -25,6 +25,16 @@ class FirestoreService {
     });
   }
 
+  static Stream<QuerySnapshot<Map<String, dynamic>>> watchMemberLoans() {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null)
+      throw StateError('Connectez-vous pour consulter vos prêts.');
+    return _db
+        .collection('emprunts')
+        .where('membreId', isEqualTo: user.uid)
+        .snapshots();
+  }
+
   static Stream<QuerySnapshot<Map<String, dynamic>>> watchLoans() => _db
       .collection('emprunts')
       .orderBy('datePret', descending: true)
