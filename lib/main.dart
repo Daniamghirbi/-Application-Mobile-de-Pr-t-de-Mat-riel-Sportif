@@ -537,11 +537,12 @@ class _LoginForm extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        const Text(
-          'Mode démonstration : la connexion Firebase n’est pas encore configurée.',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: _muted, fontSize: 10),
-        ),
+        if (!FirebaseConfig.isConfigured)
+          const Text(
+            'Mode démonstration : la connexion Firebase n’est pas encore configurée.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: _muted, fontSize: 10),
+          ),
       ],
     ),
   );
