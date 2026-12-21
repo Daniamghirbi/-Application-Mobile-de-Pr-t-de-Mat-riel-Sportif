@@ -647,6 +647,7 @@ class _AppShellState extends State<AppShell> {
               child: Column(
                 children: [
                   _TopBar(
+                    roleLabel: _index == 6 ? 'Administrateur' : 'Membre',
                     onNotification: () =>
                         _showNotice(context, 'Aucune nouvelle notification'),
                     onOpenProfile: () => setState(() => _index = 5),
@@ -695,11 +696,13 @@ class _AppShellState extends State<AppShell> {
 
 class _TopBar extends StatelessWidget {
   const _TopBar({
+    required this.roleLabel,
     required this.onNotification,
     required this.onOpenProfile,
     required this.onOpenAdmin,
     required this.onSignOut,
   });
+  final String roleLabel;
   final VoidCallback onNotification;
   final VoidCallback onOpenProfile;
   final VoidCallback onOpenAdmin;
@@ -754,8 +757,8 @@ class _TopBar extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 10),
-          const Text(
-            'Membre',
+          Text(
+            roleLabel,
             style: TextStyle(color: _ink, fontWeight: FontWeight.w600),
           ),
         ],
@@ -1371,16 +1374,22 @@ class _LoansFromFirestore extends StatelessWidget {
         if (!snapshot.hasData) {
           return const Center(child: CircularProgressIndicator());
         }
-        final loans = snapshot.data!.docs
-            .map((doc) => Emprunt.fromMap(doc.id, doc.data()))
-            .toList()
-          ..sort((a, b) => b.datePret.compareTo(a.datePret));
+        final loans =
+            snapshot.data!.docs
+                .map((doc) => Emprunt.fromMap(doc.id, doc.data()))
+                .toList()
+              ..sort((a, b) => b.datePret.compareTo(a.datePret));
         final pendingLoans = loans
             .where((loan) => loan.statut.toLowerCase() == 'en attente')
             .toList();
         final activeLoans = loans
-            .where((loan) => !['en attente', 'refusé', 'retourné']
-                .contains(loan.statut.toLowerCase()))
+            .where(
+              (loan) => ![
+                'en attente',
+                'refusé',
+                'retourné',
+              ].contains(loan.statut.toLowerCase()),
+            )
             .toList();
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1408,9 +1417,7 @@ class _LoansFromFirestore extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             if (pendingLoans.isEmpty)
-              const _SurfaceCard(
-                child: Text('Aucune demande en attente.'),
-              )
+              const _SurfaceCard(child: Text('Aucune demande en attente.'))
             else
               for (var i = 0; i < pendingLoans.length; i++) ...[
                 _MemberLoanRecord(loan: pendingLoans[i]),
@@ -2304,78 +2311,7 @@ class AdminDashboardPage extends StatelessWidget {
             subtitle: 'Vue d’ensemble du matériel et des activités du club.',
           ),
           const SizedBox(height: 18),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final count = constraints.maxWidth > 760
-                  ? 3
-                  : constraints.maxWidth > 500
-                  ? 2
-                  : 1;
-              final width = (constraints.maxWidth - (count - 1) * 12) / count;
-              return Wrap(
-                spacing: 12,
-                runSpacing: 12,
-                children: [
-                  SizedBox(
-                    width: width,
-                    child: const _AdminMetric(
-                      icon: Icons.sports_soccer_rounded,
-                      value: '18',
-                      label: 'Matériels empruntés',
-                      tint: Color(0xFFE6F3E8),
-                    ),
-                  ),
-                  SizedBox(
-                    width: width,
-                    child: const _AdminMetric(
-                      icon: Icons.groups_outlined,
-                      value: '124',
-                      label: 'Membres actifs',
-                      tint: Color(0xFFE8EAFE),
-                    ),
-                  ),
-                  SizedBox(
-                    width: width,
-                    child: const _AdminMetric(
-                      icon: Icons.build_outlined,
-                      value: '03',
-                      label: 'Maintenances ouvertes',
-                      tint: Color(0xFFFFF1DF),
-                    ),
-                  ),
-                ],
-              );
-            },
-          ),
-          const SizedBox(height: 22),
-          const _SectionHeading(
-            title: 'Alertes à traiter',
-            trailing: '3 en attente',
-          ),
-          const SizedBox(height: 10),
-          _AdminAlert(
-            icon: Icons.schedule_rounded,
-            title: 'Retour en retard',
-            detail: 'Raquette de tennis · échéance dépassée de 2 jours',
-            color: const Color(0xFFB56A2A),
-            onTap: () => _showNotice(context, 'Fiche du prêt (démo)'),
-          ),
-          const SizedBox(height: 8),
-          _AdminAlert(
-            icon: Icons.bookmark_border_rounded,
-            title: 'Réservation à valider',
-            detail: 'Ballon de basket · demande du 15 octobre',
-            color: _green,
-            onTap: () => _showNotice(context, 'Réservation validée (démo)'),
-          ),
-          const SizedBox(height: 8),
-          _AdminAlert(
-            icon: Icons.build_circle_outlined,
-            title: 'Maintenance requise',
-            detail: 'Filet de volleyball · signalement reçu',
-            color: const Color(0xFF8755A1),
-            onTap: () => _showNotice(context, 'Fiche de maintenance (démo)'),
-          ),
+          const _AdminOverview(),
           const SizedBox(height: 22),
           const _SectionHeading(
             title: 'Fiches des prêts',
@@ -2411,6 +2347,148 @@ class AdminDashboardPage extends StatelessWidget {
       ),
     );
   }
+}
+
+class _AdminOverview extends StatelessWidget {
+  const _AdminOverview();
+
+  String _date(DateTime date) =>
+      '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
+
+  @override
+  Widget build(
+    BuildContext context,
+  ) => StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+    stream: FirestoreService.watchLoans(),
+    builder: (context, loanSnapshot) {
+      if (loanSnapshot.hasError) {
+        return _SurfaceCard(
+          child: Text('Erreur de lecture des prêts : ${loanSnapshot.error}'),
+        );
+      }
+      if (!loanSnapshot.hasData) {
+        return const Center(child: CircularProgressIndicator());
+      }
+
+      final loans = loanSnapshot.data!.docs
+          .map((doc) => Emprunt.fromMap(doc.id, doc.data()))
+          .toList();
+      final pendingLoans = loans
+          .where((loan) => loan.statut.toLowerCase() == 'en attente')
+          .toList();
+      final activeLoans = loans.where((loan) {
+        return [
+          'approuvé',
+          'actif',
+          'emprunté',
+          'en cours',
+        ].contains(loan.statut.toLowerCase());
+      }).toList();
+      final overdueLoans = activeLoans
+          .where((loan) => loan.dateRetourPrevue.isBefore(DateTime.now()))
+          .toList();
+
+      return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+        stream: FirestoreService.watchMembers(),
+        builder: (context, memberSnapshot) {
+          if (memberSnapshot.hasError) {
+            return _SurfaceCard(
+              child: Text(
+                'Erreur de lecture des membres : ${memberSnapshot.error}',
+              ),
+            );
+          }
+          if (!memberSnapshot.hasData) {
+            return const Center(child: CircularProgressIndicator());
+          }
+
+          final activeMembers = memberSnapshot.data!.docs.where((document) {
+            return (document.data()['statut'] as String? ?? '').toLowerCase() ==
+                'actif';
+          }).length;
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final count = constraints.maxWidth > 760
+                      ? 3
+                      : constraints.maxWidth > 500
+                      ? 2
+                      : 1;
+                  final width =
+                      (constraints.maxWidth - (count - 1) * 12) / count;
+                  return Wrap(
+                    spacing: 12,
+                    runSpacing: 12,
+                    children: [
+                      SizedBox(
+                        width: width,
+                        child: _AdminMetric(
+                          icon: Icons.sports_soccer_rounded,
+                          value: '${activeLoans.length}',
+                          label: 'Prêts actifs',
+                          tint: const Color(0xFFE6F3E8),
+                        ),
+                      ),
+                      SizedBox(
+                        width: width,
+                        child: _AdminMetric(
+                          icon: Icons.groups_outlined,
+                          value: '$activeMembers',
+                          label: 'Membres actifs',
+                          tint: const Color(0xFFE8EAFE),
+                        ),
+                      ),
+                      SizedBox(
+                        width: width,
+                        child: _AdminMetric(
+                          icon: Icons.bookmark_border_rounded,
+                          value: '${pendingLoans.length}',
+                          label: 'Demandes en attente',
+                          tint: const Color(0xFFFFF1DF),
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+              const SizedBox(height: 22),
+              _SectionHeading(
+                title: 'Alertes à traiter',
+                trailing:
+                    '${pendingLoans.length + overdueLoans.length} en attente',
+              ),
+              const SizedBox(height: 10),
+              if (pendingLoans.isEmpty && overdueLoans.isEmpty)
+                const _SurfaceCard(child: Text('Aucune alerte à traiter.')),
+              for (final loan in pendingLoans) ...[
+                _AdminAlert(
+                  icon: Icons.bookmark_border_rounded,
+                  title: 'Demande à valider',
+                  detail:
+                      '${loan.membreNom} · ${loan.materielNom} · demande du ${_date(loan.datePret)}',
+                  color: _green,
+                ),
+                const SizedBox(height: 8),
+              ],
+              for (final loan in overdueLoans) ...[
+                _AdminAlert(
+                  icon: Icons.schedule_rounded,
+                  title: 'Retour en retard',
+                  detail:
+                      '${loan.membreNom} · ${loan.materielNom} · échéance ${_date(loan.dateRetourPrevue)}',
+                  color: const Color(0xFFB56A2A),
+                ),
+                const SizedBox(height: 8),
+              ],
+            ],
+          );
+        },
+      );
+    },
+  );
 }
 
 class _AdminLoanRecords extends StatelessWidget {
@@ -2471,8 +2549,9 @@ class _AdminLoanCard extends StatelessWidget {
       await FirestoreService.updateLoanStatus(loanId: id, status: status);
       if (context.mounted) _showNotice(context, 'Statut du prêt mis à jour.');
     } catch (error) {
-      if (context.mounted)
+      if (context.mounted) {
         _showNotice(context, 'Échec de la mise à jour : $error');
+      }
     }
   }
 
@@ -2584,12 +2663,10 @@ class _AdminAlert extends StatelessWidget {
     required this.title,
     required this.detail,
     required this.color,
-    required this.onTap,
   });
   final IconData icon;
   final String title, detail;
   final Color color;
-  final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => _SurfaceCard(
     child: Row(
@@ -2613,7 +2690,6 @@ class _AdminAlert extends StatelessWidget {
             ],
           ),
         ),
-        TextButton(onPressed: onTap, child: const Text('Ouvrir')),
       ],
     ),
   );

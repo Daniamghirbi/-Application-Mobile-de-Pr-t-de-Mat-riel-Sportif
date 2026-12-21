@@ -27,8 +27,9 @@ class FirestoreService {
 
   static Stream<QuerySnapshot<Map<String, dynamic>>> watchMemberLoans() {
     final user = FirebaseAuth.instance.currentUser;
-    if (user == null)
+    if (user == null) {
       throw StateError('Connectez-vous pour consulter vos prêts.');
+    }
     return _db
         .collection('emprunts')
         .where('membreId', isEqualTo: user.uid)
@@ -39,6 +40,9 @@ class FirestoreService {
       .collection('emprunts')
       .orderBy('datePret', descending: true)
       .snapshots();
+
+  static Stream<QuerySnapshot<Map<String, dynamic>>> watchMembers() =>
+      _db.collection('membres').snapshots();
 
   static Future<void> updateLoanStatus({
     required String loanId,
