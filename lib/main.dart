@@ -1334,57 +1334,7 @@ class LoansPage extends StatelessWidget {
           subtitle: 'Suivez vos prêts et retrouvez les dates de retour.',
         ),
         const SizedBox(height: 20),
-        const _SectionHeading(
-          title: 'Emprunts en cours',
-          trailing: '2 éléments',
-        ),
-        const SizedBox(height: 12),
-        const _MemberLoanList(),
-        const SizedBox(height: 23),
-        const _SectionHeading(
-          title: 'Réservation en attente',
-          trailing: '1 demande',
-        ),
-        const SizedBox(height: 12),
-        _SurfaceCard(
-          child: Row(
-            children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE8EAFE),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: const Icon(
-                  Icons.sports_basketball_rounded,
-                  color: _green,
-                ),
-              ),
-              const SizedBox(width: 13),
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Ballon de basket',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        color: _ink,
-                      ),
-                    ),
-                    SizedBox(height: 4),
-                    Text(
-                      'Demande envoyée · 18 octobre',
-                      style: TextStyle(color: _muted, fontSize: 12),
-                    ),
-                  ],
-                ),
-              ),
-              const Icon(Icons.hourglass_top_rounded, color: Color(0xFFDA9833)),
-            ],
-          ),
-        ),
+        const _LoansFromFirestore(),
         const SizedBox(height: 18),
         OutlinedButton.icon(
           onPressed: () =>
@@ -1397,32 +1347,16 @@ class LoansPage extends StatelessWidget {
   );
 }
 
-class _MemberLoanList extends StatelessWidget {
-  const _MemberLoanList();
+class _LoansFromFirestore extends StatelessWidget {
+  const _LoansFromFirestore();
 
   @override
   Widget build(BuildContext context) {
     if (!FirebaseConfig.isConfigured) {
-      return const Column(
-        children: [
-          _LoanCard(
-            name: 'Ballon de football',
-            category: 'Football · Taille 5',
-            icon: Icons.sports_soccer_rounded,
-            due: 'Retour prévu le 19 oct.',
-            progress: .68,
-            color: Color(0xFFE6F3E8),
-          ),
-          SizedBox(height: 12),
-          _LoanCard(
-            name: 'Raquette de tennis',
-            category: 'Tennis · Adulte',
-            icon: Icons.sports_tennis_rounded,
-            due: 'Retour prévu le 22 oct.',
-            progress: .36,
-            color: Color(0xFFFFF2D9),
-          ),
-        ],
+      return const _SurfaceCard(
+        child: Text(
+          'La connexion Firebase est requise pour afficher vos prêts.',
+        ),
       );
     }
 
@@ -1437,22 +1371,51 @@ class _MemberLoanList extends StatelessWidget {
         if (!snapshot.hasData) {
           return const Center(child: CircularProgressIndicator());
         }
-        final loans =
-            snapshot.data!.docs
-                .map((doc) => Emprunt.fromMap(doc.id, doc.data()))
-                .toList()
-              ..sort((a, b) => b.datePret.compareTo(a.datePret));
-        if (loans.isEmpty) {
-          return const _SurfaceCard(
-            child: Text('Vous n’avez pas encore de demande de prêt.'),
-          );
-        }
+        final loans = snapshot.data!.docs
+            .map((doc) => Emprunt.fromMap(doc.id, doc.data()))
+            .toList()
+          ..sort((a, b) => b.datePret.compareTo(a.datePret));
+        final pendingLoans = loans
+            .where((loan) => loan.statut.toLowerCase() == 'en attente')
+            .toList();
+        final activeLoans = loans
+            .where((loan) => !['en attente', 'refusé', 'retourné']
+                .contains(loan.statut.toLowerCase()))
+            .toList();
         return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (var i = 0; i < loans.length; i++) ...[
-              _MemberLoanRecord(loan: loans[i]),
-              if (i < loans.length - 1) const SizedBox(height: 12),
-            ],
+            _SectionHeading(
+              title: 'Emprunts en cours',
+              trailing:
+                  '${activeLoans.length} élément${activeLoans.length == 1 ? '' : 's'}',
+            ),
+            const SizedBox(height: 12),
+            if (activeLoans.isEmpty)
+              const _SurfaceCard(
+                child: Text('Aucun emprunt accepté pour le moment.'),
+              )
+            else
+              for (var i = 0; i < activeLoans.length; i++) ...[
+                _MemberLoanRecord(loan: activeLoans[i]),
+                if (i < activeLoans.length - 1) const SizedBox(height: 12),
+              ],
+            const SizedBox(height: 23),
+            _SectionHeading(
+              title: 'Réservations en attente',
+              trailing:
+                  '${pendingLoans.length} demande${pendingLoans.length == 1 ? '' : 's'}',
+            ),
+            const SizedBox(height: 12),
+            if (pendingLoans.isEmpty)
+              const _SurfaceCard(
+                child: Text('Aucune demande en attente.'),
+              )
+            else
+              for (var i = 0; i < pendingLoans.length; i++) ...[
+                _MemberLoanRecord(loan: pendingLoans[i]),
+                if (i < pendingLoans.length - 1) const SizedBox(height: 12),
+              ],
           ],
         );
       },
@@ -1521,90 +1484,6 @@ class _MemberLoanRecord extends StatelessWidget {
       ),
     );
   }
-}
-
-class _LoanCard extends StatelessWidget {
-  const _LoanCard({
-    required this.name,
-    required this.category,
-    required this.icon,
-    required this.due,
-    required this.progress,
-    required this.color,
-  });
-  final String name, category, due;
-  final IconData icon;
-  final double progress;
-  final Color color;
-  @override
-  Widget build(BuildContext context) => _SurfaceCard(
-    child: Column(
-      children: [
-        Row(
-          children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: color,
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Icon(icon, color: _green),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    name,
-                    style: const TextStyle(
-                      color: _ink,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  Text(
-                    category,
-                    style: const TextStyle(color: _muted, fontSize: 12),
-                  ),
-                ],
-              ),
-            ),
-            TextButton(
-              onPressed: () =>
-                  _showNotice(context, 'Prolongation demandée (démo)'),
-              child: const Text('Prolonger'),
-            ),
-          ],
-        ),
-        const SizedBox(height: 14),
-        LinearProgressIndicator(
-          value: progress,
-          minHeight: 6,
-          borderRadius: BorderRadius.circular(8),
-          backgroundColor: const Color(0xFFEDF0ED),
-          color: _green,
-        ),
-        const SizedBox(height: 9),
-        Row(
-          children: [
-            const Icon(Icons.schedule_rounded, size: 15, color: _muted),
-            const SizedBox(width: 5),
-            Text(due, style: const TextStyle(fontSize: 12, color: _muted)),
-            const Spacer(),
-            const Text(
-              'Rappel activé',
-              style: TextStyle(
-                fontSize: 11,
-                color: _green,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-      ],
-    ),
-  );
 }
 
 class EventsPage extends StatelessWidget {
