@@ -1,17 +1,13 @@
 import 'package:firebase_core/firebase_core.dart';
 
-/// Firebase Web credentials are passed with --dart-define at run/build time.
+/// Public Firebase Web configuration for this Flutter application.
 class FirebaseConfig {
-  static const _apiKey = String.fromEnvironment('FIREBASE_API_KEY');
-  static const _appId = String.fromEnvironment('FIREBASE_APP_ID');
-  static const _messagingSenderId = String.fromEnvironment(
-    'FIREBASE_MESSAGING_SENDER_ID',
-  );
-  static const _projectId = String.fromEnvironment('FIREBASE_PROJECT_ID');
-  static const _authDomain = String.fromEnvironment('FIREBASE_AUTH_DOMAIN');
-  static const _storageBucket = String.fromEnvironment(
-    'FIREBASE_STORAGE_BUCKET',
-  );
+  static const _apiKey = 'AIzaSyAt9rJbE4-oLwUtFkdC3uz4Egyg_Fny7tU';
+  static const _appId = '1:126777142958:web:78cf490f11d6a4194c473f';
+  static const _messagingSenderId = '126777142958';
+  static const _projectId = 'pretdematerielsportif';
+  static const _authDomain = 'pretdematerielsportif.firebaseapp.com';
+  static const _storageBucket = 'pretdematerielsportif.firebasestorage.app';
 
   static bool get isConfigured =>
       _apiKey.isNotEmpty &&
