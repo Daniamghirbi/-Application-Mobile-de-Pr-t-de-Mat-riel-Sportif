@@ -1057,6 +1057,7 @@ class CataloguePage extends StatefulWidget {
 
 class _CataloguePageState extends State<CataloguePage> {
   String _category = 'Tout';
+  String _availability = 'Tous';
   String _query = '';
   final _items = const [
     _Equipment(
@@ -1111,12 +1112,25 @@ class _CataloguePageState extends State<CataloguePage> {
 
   @override
   Widget build(BuildContext context) {
-    final categories = ['Tout', 'Football', 'Tennis', 'Basketball', 'Fitness'];
+    final categories = [
+      'Tout',
+      'Football',
+      'Tennis',
+      'Basketball',
+      'Fitness',
+      'Volleyball',
+    ];
+    final availabilityOptions = ['Tous', 'Disponibles', 'Indisponibles'];
     final filtered = _items
         .where(
           (item) =>
               (_category == 'Tout' || item.category == _category) &&
-              item.name.toLowerCase().contains(_query.toLowerCase()),
+              (item.name.toLowerCase().contains(_query.toLowerCase()) ||
+                  item.category.toLowerCase().contains(_query.toLowerCase())) &&
+              (_availability == 'Tous' ||
+                  (_availability == 'Disponibles'
+                      ? item.status == 'Disponible'
+                      : item.status != 'Disponible')),
         )
         .toList();
     return _PageFrame(
@@ -1161,6 +1175,30 @@ class _CataloguePageState extends State<CataloguePage> {
                   selectedColor: const Color(0xFFDDEFE2),
                   side: BorderSide(
                     color: _category == category
+                        ? _green
+                        : const Color(0xFFE3E9E3),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              const Text(
+                'Disponibilité :',
+                style: TextStyle(color: _muted, fontWeight: FontWeight.w600),
+              ),
+              for (final option in availabilityOptions)
+                FilterChip(
+                  label: Text(option),
+                  selected: _availability == option,
+                  onSelected: (_) => setState(() => _availability = option),
+                  showCheckmark: false,
+                  selectedColor: const Color(0xFFDDEFE2),
+                  side: BorderSide(
+                    color: _availability == option
                         ? _green
                         : const Color(0xFFE3E9E3),
                   ),
