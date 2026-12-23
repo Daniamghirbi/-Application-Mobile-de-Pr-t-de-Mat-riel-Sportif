@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../models/evenement_sportif.dart';
 import '../models/maintenance.dart';
+import '../models/message.dart';
 
 class FirestoreService {
   FirestoreService._();
@@ -109,6 +110,26 @@ class FirestoreService {
         'dateInscription': FieldValue.serverTimestamp(),
       });
     }
+  }
+
+  static Stream<QuerySnapshot<Map<String, dynamic>>> watchMessages() =>
+      _db.collection('messages').orderBy('dateEnvoi').snapshots();
+
+  static Future<void> sendMessage(String contenu) async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) throw StateError('Connecte-toi pour envoyer un message.');
+    final member = await _db.collection('membres').doc(user.uid).get();
+    await _db
+        .collection('messages')
+        .add(
+          Message(
+            id: '',
+            uid: user.uid,
+            auteurNom: member.data()?['nom'] ?? user.displayName ?? 'Membre',
+            contenu: contenu.trim(),
+            dateEnvoi: DateTime.now(),
+          ).toMap(),
+        );
   }
 
   static Future<void> updateLoanStatus({

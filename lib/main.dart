@@ -8,6 +8,7 @@ import 'utils/firebase_config.dart';
 import 'models/emprunt.dart';
 import 'models/evenement_sportif.dart';
 import 'models/maintenance.dart';
+import 'models/message.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -1833,20 +1834,33 @@ class _EventCard extends StatelessWidget {
 
 class MessagesPage extends StatefulWidget {
   const MessagesPage({super.key});
+
   @override
   State<MessagesPage> createState() => _MessagesPageState();
 }
 
 class _MessagesPageState extends State<MessagesPage> {
   final _controller = TextEditingController();
-  final _messages = <String>[
-    'Bienvenue dans le groupe du club !',
-    'Le tournoi de dimanche est ouvert aux inscriptions.',
-  ];
+  bool _sending = false;
+
   @override
   void dispose() {
     _controller.dispose();
     super.dispose();
+  }
+
+  Future<void> _send() async {
+    final content = _controller.text.trim();
+    if (content.isEmpty || _sending) return;
+    setState(() => _sending = true);
+    try {
+      await FirestoreService.sendMessage(content);
+      _controller.clear();
+    } catch (error) {
+      if (mounted) _showNotice(context, 'Message non envoyé : $error');
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
   }
 
   @override
@@ -1885,7 +1899,7 @@ class _MessagesPageState extends State<MessagesPage> {
                             ),
                           ),
                           Text(
-                            'Annonces & discussions',
+                            'Messages en direct',
                             style: TextStyle(fontSize: 11, color: _muted),
                           ),
                         ],
@@ -1894,16 +1908,46 @@ class _MessagesPageState extends State<MessagesPage> {
                   ),
                   const Divider(height: 25),
                   Expanded(
-                    child: ListView(
-                      children: [
-                        for (var i = 0; i < _messages.length; i++)
-                          _MessageBubble(
-                            text: _messages[i],
-                            mine:
-                                i == _messages.length - 1 &&
-                                _messages.length > 2,
-                          ),
-                      ],
+                    child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                      stream: FirestoreService.watchMessages(),
+                      builder: (context, snapshot) {
+                        if (snapshot.hasError) {
+                          return Center(
+                            child: Text(
+                              'Impossible de charger les messages. Vérifie les règles Firestore.\\n${snapshot.error}',
+                              textAlign: TextAlign.center,
+                            ),
+                          );
+                        }
+                        if (!snapshot.hasData) {
+                          return const Center(
+                            child: CircularProgressIndicator(),
+                          );
+                        }
+                        final messages = snapshot.data!.docs
+                            .map((doc) => Message.fromMap(doc.id, doc.data()))
+                            .toList();
+                        if (messages.isEmpty) {
+                          return const Center(
+                            child: Text('Aucun message. Écris le premier !'),
+                          );
+                        }
+                        final uid = FirebaseAuth.instance.currentUser?.uid;
+                        return ListView.builder(
+                          itemCount: messages.length,
+                          itemBuilder: (context, index) {
+                            final message = messages[index];
+                            return _MessageBubble(
+                              text: message.contenu,
+                              author: message.auteurNom,
+                              time: TimeOfDay.fromDateTime(
+                                message.dateEnvoi,
+                              ).format(context),
+                              mine: message.uid == uid,
+                            );
+                          },
+                        );
+                      },
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -1930,8 +1974,16 @@ class _MessagesPageState extends State<MessagesPage> {
                       ),
                       const SizedBox(width: 8),
                       IconButton.filled(
-                        onPressed: _send,
-                        icon: const Icon(Icons.send_rounded),
+                        onPressed: _sending ? null : _send,
+                        icon: _sending
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.send_rounded),
                       ),
                     ],
                   ),
@@ -1943,18 +1995,21 @@ class _MessagesPageState extends State<MessagesPage> {
       ),
     ),
   );
-  void _send() {
-    final text = _controller.text.trim();
-    if (text.isEmpty) return;
-    setState(() => _messages.add(text));
-    _controller.clear();
-  }
 }
 
 class _MessageBubble extends StatelessWidget {
-  const _MessageBubble({required this.text, required this.mine});
+  const _MessageBubble({
+    required this.text,
+    required this.author,
+    required this.time,
+    required this.mine,
+  });
+
   final String text;
+  final String author;
+  final String time;
   final bool mine;
+
   @override
   Widget build(BuildContext context) => Align(
     alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
@@ -1966,7 +2021,23 @@ class _MessageBubble extends StatelessWidget {
         color: mine ? const Color(0xFFE4F1E7) : const Color(0xFFF1F3F1),
         borderRadius: BorderRadius.circular(15),
       ),
-      child: Text(text, style: const TextStyle(color: _ink, fontSize: 13)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            mine ? 'Vous' : author,
+            style: const TextStyle(
+              color: _green,
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(text, style: const TextStyle(color: _ink, fontSize: 13)),
+          const SizedBox(height: 4),
+          Text(time, style: const TextStyle(color: _muted, fontSize: 10)),
+        ],
+      ),
     ),
   );
 }

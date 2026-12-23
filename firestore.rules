@@ -46,5 +46,16 @@ service cloud.firestore {
         allow delete: if signedIn() && (uid == request.auth.uid || isAdmin());
       }
     }
+
+    match /messages/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() &&
+        request.resource.data.uid == request.auth.uid &&
+        request.resource.data.contenu is string &&
+        request.resource.data.contenu.size() <= 2000;
+      allow update: if false;
+      allow delete: if isAdmin() ||
+        (signedIn() && resource.data.uid == request.auth.uid);
+    }
   }
 }
