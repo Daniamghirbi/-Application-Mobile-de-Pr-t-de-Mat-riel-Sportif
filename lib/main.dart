@@ -6,6 +6,7 @@ import 'services/auth_service.dart';
 import 'services/firestore_service.dart';
 import 'utils/firebase_config.dart';
 import 'models/emprunt.dart';
+import 'models/evenement_sportif.dart';
 import 'models/maintenance.dart';
 
 Future<void> main() async {
@@ -1494,8 +1495,37 @@ class _MemberLoanRecord extends StatelessWidget {
   }
 }
 
-class EventsPage extends StatelessWidget {
+class EventsPage extends StatefulWidget {
   const EventsPage({super.key});
+
+  @override
+  State<EventsPage> createState() => _EventsPageState();
+}
+
+class _EventsPageState extends State<EventsPage> {
+  late final Future<bool> _isAdmin = AuthService.hasAdminRole();
+
+  Future<void> _addEvent() async {
+    final draft = await showDialog<_EventDraft>(
+      context: context,
+      builder: (_) => const _EventFormDialog(),
+    );
+    if (draft == null) return;
+    try {
+      await FirestoreService.createEvent(
+        EvenementSportif(
+          id: '',
+          titre: draft.titre,
+          discipline: draft.discipline,
+          lieu: draft.lieu,
+          date: draft.date,
+        ),
+      );
+    } catch (error) {
+      if (mounted) _showNotice(context, 'Échec de la création : $error');
+    }
+  }
+
   @override
   Widget build(BuildContext context) => _PageFrame(
     child: ListView(
@@ -1506,164 +1536,298 @@ class EventsPage extends StatelessWidget {
           title: 'Événements sportifs',
           subtitle: 'Découvrez les prochaines activités et inscrivez-vous.',
         ),
-        const SizedBox(height: 20),
-        Container(
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            color: const Color(0xFFE9F3EB),
-            borderRadius: BorderRadius.circular(18),
-          ),
-          child: Row(
-            children: [
-              const Icon(Icons.calendar_month_rounded, color: _green),
-              const SizedBox(width: 12),
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Octobre 2026',
-                      style: TextStyle(
-                        color: _ink,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    SizedBox(height: 3),
-                    Text(
-                      'Calendrier des activités du club',
-                      style: TextStyle(color: _muted, fontSize: 12),
-                    ),
-                  ],
-                ),
-              ),
-              IconButton(
-                onPressed: () =>
-                    _showNotice(context, 'Calendrier de démonstration'),
-                icon: const Icon(Icons.chevron_right_rounded),
-              ),
-            ],
-          ),
-        ),
         const SizedBox(height: 18),
-        const _EventCard(
-          day: '18',
-          month: 'OCT',
-          title: 'Tournoi amical de football',
-          subtitle: 'Complexe sportif · 09:00',
-          participants: '12 participants',
-          icon: Icons.sports_soccer_rounded,
-          tint: Color(0xFFE6F3E8),
+        FutureBuilder<bool>(
+          future: _isAdmin,
+          builder: (context, adminSnapshot) => adminSnapshot.data == true
+              ? Align(
+                  alignment: Alignment.centerLeft,
+                  child: FilledButton.icon(
+                    onPressed: _addEvent,
+                    icon: const Icon(Icons.add),
+                    label: const Text('Créer un événement'),
+                  ),
+                )
+              : const SizedBox.shrink(),
         ),
         const SizedBox(height: 12),
-        const _EventCard(
-          day: '21',
-          month: 'OCT',
-          title: 'Initiation au tennis',
-          subtitle: 'Court municipal · 16:30',
-          participants: '6 participants',
-          icon: Icons.sports_tennis_rounded,
-          tint: Color(0xFFFFF2D9),
-        ),
-        const SizedBox(height: 12),
-        const _EventCard(
-          day: '25',
-          month: 'OCT',
-          title: 'Course solidaire du club',
-          subtitle: 'Parc de la ville · 08:00',
-          participants: '24 participants',
-          icon: Icons.directions_run_rounded,
-          tint: Color(0xFFE8EAFE),
+        StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+          stream: FirestoreService.watchEvents(),
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return _SurfaceCard(
+                child: Text(
+                  'Impossible de charger les événements : ${snapshot.error}',
+                ),
+              );
+            }
+            if (!snapshot.hasData) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            final events = snapshot.data!.docs
+                .map((doc) => EvenementSportif.fromMap(doc.id, doc.data()))
+                .toList();
+            if (events.isEmpty) {
+              return const _SurfaceCard(
+                child: Text('Aucun événement planifié pour le moment.'),
+              );
+            }
+            return Column(
+              children: [
+                for (final event in events) ...[
+                  _EventCard(event: event),
+                  const SizedBox(height: 12),
+                ],
+              ],
+            );
+          },
         ),
       ],
     ),
   );
 }
 
-class _EventCard extends StatelessWidget {
-  const _EventCard({
-    required this.day,
-    required this.month,
-    required this.title,
-    required this.subtitle,
-    required this.participants,
-    required this.icon,
-    required this.tint,
-  });
-  final String day, month, title, subtitle, participants;
-  final IconData icon;
-  final Color tint;
+class _EventDraft {
+  const _EventDraft(this.titre, this.discipline, this.lieu, this.date);
+  final String titre;
+  final String discipline;
+  final String lieu;
+  final DateTime date;
+}
+
+class _EventFormDialog extends StatefulWidget {
+  const _EventFormDialog();
+
   @override
-  Widget build(BuildContext context) => _SurfaceCard(
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          width: 54,
-          padding: const EdgeInsets.symmetric(vertical: 9),
-          decoration: BoxDecoration(
-            color: tint,
-            borderRadius: BorderRadius.circular(13),
-          ),
-          child: Column(
-            children: [
-              Text(
-                day,
-                style: const TextStyle(
-                  fontSize: 21,
-                  color: _green,
-                  fontWeight: FontWeight.w800,
-                ),
+  State<_EventFormDialog> createState() => _EventFormDialogState();
+}
+
+class _EventFormDialogState extends State<_EventFormDialog> {
+  final _formKey = GlobalKey<FormState>();
+  final _titre = TextEditingController();
+  final _discipline = TextEditingController();
+  final _lieu = TextEditingController();
+  DateTime _date = DateTime.now().add(const Duration(days: 1));
+  TimeOfDay _time = const TimeOfDay(hour: 9, minute: 0);
+
+  @override
+  void dispose() {
+    _titre.dispose();
+    _discipline.dispose();
+    _lieu.dispose();
+    super.dispose();
+  }
+
+  String? _required(String? value) =>
+      value == null || value.trim().isEmpty ? 'Champ obligatoire.' : null;
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Créer un événement'),
+    content: Form(
+      key: _formKey,
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextFormField(
+              controller: _titre,
+              decoration: const InputDecoration(labelText: 'Titre'),
+              validator: _required,
+            ),
+            TextFormField(
+              controller: _discipline,
+              decoration: const InputDecoration(
+                labelText: 'Sport / discipline',
               ),
-              Text(
-                month,
-                style: const TextStyle(
-                  color: _green,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
+              validator: _required,
+            ),
+            TextFormField(
+              controller: _lieu,
+              decoration: const InputDecoration(labelText: 'Lieu'),
+              validator: _required,
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: TextButton.icon(
+                    onPressed: () async {
+                      final value = await showDatePicker(
+                        context: context,
+                        initialDate: _date,
+                        firstDate: DateTime.now(),
+                        lastDate: DateTime.now().add(const Duration(days: 730)),
+                      );
+                      if (value != null) setState(() => _date = value);
+                    },
+                    icon: const Icon(Icons.calendar_month_outlined),
+                    label: Text('${_date.day}/${_date.month}/${_date.year}'),
+                  ),
                 ),
-              ),
-            ],
-          ),
+                TextButton.icon(
+                  onPressed: () async {
+                    final value = await showTimePicker(
+                      context: context,
+                      initialTime: _time,
+                    );
+                    if (value != null) setState(() => _time = value);
+                  },
+                  icon: const Icon(Icons.schedule),
+                  label: Text(_time.format(context)),
+                ),
+              ],
+            ),
+          ],
         ),
-        const SizedBox(width: 13),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: const TextStyle(
-                  color: _ink,
-                  fontWeight: FontWeight.w700,
-                ),
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Annuler'),
+      ),
+      FilledButton(
+        onPressed: () {
+          if (!_formKey.currentState!.validate()) return;
+          Navigator.pop(
+            context,
+            _EventDraft(
+              _titre.text.trim(),
+              _discipline.text.trim(),
+              _lieu.text.trim(),
+              DateTime(
+                _date.year,
+                _date.month,
+                _date.day,
+                _time.hour,
+                _time.minute,
               ),
-              const SizedBox(height: 4),
-              Text(
-                subtitle,
-                style: const TextStyle(color: _muted, fontSize: 12),
+            ),
+          );
+        },
+        child: const Text('Enregistrer'),
+      ),
+    ],
+  );
+}
+
+class _EventCard extends StatelessWidget {
+  const _EventCard({required this.event});
+  final EvenementSportif event;
+
+  IconData get _icon {
+    final sport = event.discipline.toLowerCase();
+    if (sport.contains('tennis')) return Icons.sports_tennis_rounded;
+    if (sport.contains('course') || sport.contains('run')) {
+      return Icons.directions_run_rounded;
+    }
+    return Icons.sports_soccer_rounded;
+  }
+
+  Color get _tint => event.discipline.toLowerCase().contains('tennis')
+      ? const Color(0xFFFFF2D9)
+      : const Color(0xFFE6F3E8);
+
+  @override
+  Widget build(
+    BuildContext context,
+  ) => StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+    stream: FirestoreService.watchEventParticipants(event.id),
+    builder: (context, snapshot) {
+      final uid = FirebaseAuth.instance.currentUser?.uid;
+      final participants = snapshot.data?.docs ?? const [];
+      final registered =
+          uid != null && participants.any((document) => document.id == uid);
+      final eventDate = event.date;
+      return _SurfaceCard(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Container(
+              width: 58,
+              padding: const EdgeInsets.symmetric(vertical: 9),
+              decoration: BoxDecoration(
+                color: _tint,
+                borderRadius: BorderRadius.circular(13),
               ),
-              const SizedBox(height: 8),
-              Row(
+              child: Column(
                 children: [
-                  Icon(icon, size: 15, color: _green),
-                  const SizedBox(width: 5),
                   Text(
-                    participants,
-                    style: const TextStyle(color: _muted, fontSize: 11),
+                    '${eventDate.day}',
+                    style: const TextStyle(
+                      fontSize: 21,
+                      color: _green,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  Text(
+                    '${eventDate.month.toString().padLeft(2, '0')}/${eventDate.year}',
+                    style: const TextStyle(
+                      color: _green,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ],
               ),
-            ],
-          ),
+            ),
+            const SizedBox(width: 13),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    event.titre,
+                    style: const TextStyle(
+                      color: _ink,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${event.discipline} · ${event.lieu} · ${TimeOfDay.fromDateTime(eventDate).format(context)}',
+                    style: const TextStyle(color: _muted, fontSize: 12),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Icon(_icon, size: 15, color: _green),
+                      const SizedBox(width: 5),
+                      Text(
+                        '${participants.length} participant(s)',
+                        style: const TextStyle(color: _muted, fontSize: 11),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 6),
+            OutlinedButton(
+              onPressed: uid == null || !snapshot.hasData
+                  ? null
+                  : () async {
+                      try {
+                        await FirestoreService.setEventRegistration(
+                          eventId: event.id,
+                          registered: registered,
+                        );
+                      } catch (error) {
+                        if (context.mounted) {
+                          _showNotice(
+                            context,
+                            'Inscription impossible : $error',
+                          );
+                        }
+                      }
+                    },
+              child: Text(registered ? 'Annuler' : 'Participer'),
+            ),
+          ],
         ),
-        const SizedBox(width: 6),
-        FilledButton(
-          onPressed: () =>
-              _showNotice(context, 'Inscription enregistrée (démo)'),
-          child: const Text('Participer'),
-        ),
-      ],
-    ),
+      );
+    },
   );
 }
 

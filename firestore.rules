@@ -35,5 +35,16 @@ service cloud.firestore {
     match /maintenance/{id} {
       allow read, create, update, delete: if isAdmin();
     }
+
+    match /evenements/{id} {
+      allow read: if signedIn();
+      allow create, update, delete: if isAdmin();
+
+      match /participants/{uid} {
+        allow read: if signedIn();
+        allow create: if signedIn() && uid == request.auth.uid;
+        allow delete: if signedIn() && (uid == request.auth.uid || isAdmin());
+      }
+    }
   }
 }
