@@ -74,16 +74,15 @@ class SportAssociatifApp extends StatelessWidget {
         locale: const Locale('fr'),
         supportedLocales: const [Locale('fr')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        theme: ThemeData(
-          useMaterial3: true,
-          scaffoldBackgroundColor: kCanvas,
-          colorScheme: ColorScheme.fromSeed(seedColor: kGreen),
-        ),
-        // Heure et batterie en foncé : nos écrans ont un fond clair.
-        builder: (_, page) => AnnotatedRegion<SystemUiOverlayStyle>(
-          value: SystemUiOverlayStyle.dark.copyWith(
-            statusBarColor: Colors.transparent,
-          ),
+        theme: _theme(Brightness.light),
+        darkTheme: _theme(Brightness.dark),
+        // Heure et batterie lisibles en mode clair comme en mode sombre.
+        builder: (context, page) => AnnotatedRegion<SystemUiOverlayStyle>(
+          value:
+              (Theme.of(context).brightness == Brightness.dark
+                      ? SystemUiOverlayStyle.light
+                      : SystemUiOverlayStyle.dark)
+                  .copyWith(statusBarColor: Colors.transparent),
           child: page!,
         ),
         home: const AuthGate(),
@@ -91,6 +90,14 @@ class SportAssociatifApp extends StatelessWidget {
     ),
   );
 }
+
+ThemeData _theme(Brightness luminosite) => ThemeData(
+  useMaterial3: true,
+  scaffoldBackgroundColor: luminosite == Brightness.dark
+      ? kCanvasSombre
+      : kCanvas,
+  colorScheme: ColorScheme.fromSeed(seedColor: kGreen, brightness: luminosite),
+);
 
 class _FirebaseUnavailableApp extends StatelessWidget {
   const _FirebaseUnavailableApp();

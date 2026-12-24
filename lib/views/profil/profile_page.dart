@@ -62,8 +62,8 @@ class MemberProfilePage extends StatelessWidget {
               children: [
                 Text(
                   membre.nom,
-                  style: const TextStyle(
-                    color: kInk,
+                  style: TextStyle(
+                    color: context.ink,
                     fontSize: 17,
                     fontWeight: FontWeight.w800,
                   ),
@@ -73,7 +73,7 @@ class MemberProfilePage extends StatelessWidget {
                   '${membre.email}\n${membre.telephone}\n'
                   'Membre depuis le ${formatDate(membre.dateAdhesion)}\n'
                   'Niveau ${membre.niveauSportif.libelle.toLowerCase()} · compte ${membre.statut.valeur}',
-                  style: const TextStyle(color: kMuted, fontSize: 12),
+                  style: TextStyle(color: context.muted, fontSize: 12),
                 ),
                 TextButton.icon(
                   onPressed: auth.busy

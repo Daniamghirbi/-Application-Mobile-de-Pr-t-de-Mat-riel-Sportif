@@ -66,7 +66,7 @@ class _AppShellState extends State<AppShell> {
                 onDestinationSelected: (value) =>
                     setState(() => _index = value),
                 labelType: NavigationRailLabelType.all,
-                backgroundColor: Colors.white,
+                backgroundColor: context.surface,
                 leading: const Padding(
                   padding: EdgeInsets.fromLTRB(8, 22, 8, 30),
                   child: BrandMark(compact: true),
@@ -196,9 +196,9 @@ class _TopBar extends StatelessWidget {
     return Container(
       height: 72,
       padding: const EdgeInsets.symmetric(horizontal: 28),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(bottom: BorderSide(color: Color(0xFFE9EDE9))),
+      decoration: BoxDecoration(
+        color: context.surface,
+        border: Border(bottom: BorderSide(color: context.bordure)),
       ),
       child: Row(
         children: [
@@ -230,11 +230,11 @@ class _TopBar extends StatelessWidget {
             ],
             child: CircleAvatar(
               radius: 18,
-              backgroundColor: const Color(0xFFE6F2E8),
+              backgroundColor: context.teinteVerte,
               child: Text(
                 initials,
-                style: const TextStyle(
-                  color: kGreen,
+                style: TextStyle(
+                  color: context.accent,
                   fontWeight: FontWeight.w700,
                   fontSize: 12,
                 ),
@@ -245,7 +245,7 @@ class _TopBar extends StatelessWidget {
             const SizedBox(width: 10),
             Text(
               espaceAdmin ? 'Administrateur' : 'Membre',
-              style: const TextStyle(color: kInk, fontWeight: FontWeight.w600),
+              style: TextStyle(color: context.ink, fontWeight: FontWeight.w600),
             ),
           ],
         ],

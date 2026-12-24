@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:pretdematerielsportif/views/catalogue/materiel_page.dart';
+import 'package:pretdematerielsportif/views/catalogue/reservation.dart';
 import 'package:pretdematerielsportif/models/materiel.dart';
-import 'package:pretdematerielsportif/models/emprunt.dart';
-import 'package:pretdematerielsportif/utils/helpers.dart';
-import 'package:pretdematerielsportif/view_models/emprunt_cubit.dart';
 import 'package:pretdematerielsportif/view_models/auth_cubit.dart';
 import 'package:pretdematerielsportif/view_models/materiel_cubit.dart';
 import 'package:pretdematerielsportif/widgets/common.dart';
@@ -12,34 +11,12 @@ import 'package:pretdematerielsportif/widgets/materiel_card.dart';
 class CataloguePage extends StatelessWidget {
   const CataloguePage({super.key});
 
-  Future<void> _reserver(BuildContext context, Materiel materiel) async {
-    final cubit = context.read<EmpruntCubit>();
-    final membre = context.read<AuthCubit>().state.membre!;
-    try {
-      final reserves = await cubit.joursReserves(materiel.id);
-      if (!context.mounted) return;
-      final aujourdhui = DateUtils.dateOnly(DateTime.now());
-      final periode = await showDateRangePicker(
-        context: context,
-        firstDate: aujourdhui,
-        lastDate: DateUtils.addDaysToDate(aujourdhui, 90),
-        helpText: 'Dates du prêt (${Emprunt.dureeMaxJours} jours maximum)',
-        selectableDayPredicate: (jour, _, _) =>
-            !reserves.contains(jourId(jour)),
-      );
-      if (periode == null) return;
-      await cubit.reserver(materiel, membre, periode.start, periode.end);
-      if (context.mounted) showNotice(context, 'Demande de prêt enregistrée.');
-    } catch (error) {
-      if (context.mounted) showNotice(context, AuthCubit.messageFor(error));
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final cubit = context.read<MaterielCubit>();
     final state = context.watch<MaterielCubit>().state;
     final materiels = state.filtres;
+    final visiteur = context.watch<AuthCubit>().state.membre == null;
     return PageFrame(
       child: ListView(
         padding: const EdgeInsets.all(20),
@@ -99,14 +76,24 @@ class CataloguePage extends StatelessWidget {
             for (final materiel in materiels) ...[
               MaterielCard(
                 materiel: materiel,
-                actions: SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton(
-                    onPressed: materiel.empruntable
-                        ? () => _reserver(context, materiel)
-                        : null,
-                    child: const Text('Réserver'),
-                  ),
+                actions: Row(
+                  children: [
+                    Expanded(
+                      child: TextButton(
+                        onPressed: () => ouvrirFiche(context, materiel),
+                        child: const Text('Voir la fiche'),
+                      ),
+                    ),
+                    if (!visiteur)
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: materiel.empruntable
+                              ? () => reserverMateriel(context, materiel)
+                              : null,
+                          child: const Text('Réserver'),
+                        ),
+                      ),
+                  ],
                 ),
               ),
               const SizedBox(height: 12),

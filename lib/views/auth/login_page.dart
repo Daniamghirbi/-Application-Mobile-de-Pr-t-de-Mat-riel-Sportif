@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:pretdematerielsportif/views/visiteur/visiteur_page.dart';
 import 'package:pretdematerielsportif/view_models/auth_cubit.dart';
 import 'package:pretdematerielsportif/utils/validators.dart';
 import 'package:pretdematerielsportif/utils/constants.dart';
@@ -63,7 +64,6 @@ class _LoginPageState extends State<LoginPage> {
   Widget build(BuildContext context) {
     final busy = context.watch<AuthCubit>().state.busy;
     return Scaffold(
-      backgroundColor: kCanvas,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -96,7 +96,7 @@ class _LoginPageState extends State<LoginPage> {
                   if (wide) {
                     return Container(
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: context.surface,
                         borderRadius: BorderRadius.circular(26),
                         boxShadow: const [
                           BoxShadow(
@@ -290,16 +290,16 @@ class _LoginForm extends StatelessWidget {
       children: [
         Text(
           createAccount ? 'Créer un compte' : 'Bon retour !',
-          style: const TextStyle(
-            color: kInk,
+          style: TextStyle(
+            color: context.ink,
             fontSize: 28,
             fontWeight: FontWeight.w800,
           ),
         ),
         const SizedBox(height: 7),
-        const Text(
+        Text(
           'Connectez-vous à votre espace membre.',
-          style: TextStyle(color: kMuted, fontSize: 14),
+          style: TextStyle(color: context.muted, fontSize: 14),
         ),
         const SizedBox(height: 22),
         if (createAccount) ...[
@@ -310,6 +310,7 @@ class _LoginForm extends StatelessWidget {
             textCapitalization: TextCapitalization.words,
             textInputAction: TextInputAction.next,
             decoration: _inputDecoration(
+              context,
               hint: 'Votre nom',
               icon: Icons.person_outline_rounded,
             ),
@@ -325,6 +326,7 @@ class _LoginForm extends StatelessWidget {
             textInputAction: TextInputAction.next,
             maxLength: 8,
             decoration: _inputDecoration(
+              context,
               hint: '8 chiffres',
               icon: Icons.phone_outlined,
             ).copyWith(counterText: ''),
@@ -332,10 +334,10 @@ class _LoginForm extends StatelessWidget {
           ),
           const SizedBox(height: 14),
         ],
-        const Text(
+        Text(
           'Adresse e-mail',
           style: TextStyle(
-            color: kInk,
+            color: context.ink,
             fontSize: 12,
             fontWeight: FontWeight.w700,
           ),
@@ -346,16 +348,17 @@ class _LoginForm extends StatelessWidget {
           keyboardType: TextInputType.emailAddress,
           textInputAction: TextInputAction.next,
           decoration: _inputDecoration(
+            context,
             hint: 'vous@exemple.com',
             icon: Icons.mail_outline_rounded,
           ),
           validator: Validators.email,
         ),
         const SizedBox(height: 17),
-        const Text(
+        Text(
           'Mot de passe',
           style: TextStyle(
-            color: kInk,
+            color: context.ink,
             fontSize: 12,
             fontWeight: FontWeight.w700,
           ),
@@ -368,6 +371,7 @@ class _LoginForm extends StatelessWidget {
           onFieldSubmitted: (_) => onSignIn(),
           decoration:
               _inputDecoration(
+                context,
                 hint: 'Votre mot de passe',
                 icon: Icons.lock_outline_rounded,
               ).copyWith(
@@ -390,6 +394,7 @@ class _LoginForm extends StatelessWidget {
             controller: confirmPasswordController,
             obscureText: obscurePassword,
             decoration: _inputDecoration(
+              context,
               hint: 'Retapez le mot de passe',
               icon: Icons.lock_reset_outlined,
             ),
@@ -434,13 +439,21 @@ class _LoginForm extends StatelessWidget {
               ? 'Vous avez déjà un compte ?'
               : 'Nouveau dans le club ?',
           textAlign: TextAlign.center,
-          style: TextStyle(color: kMuted, fontSize: 12),
+          style: TextStyle(color: context.muted, fontSize: 12),
         ),
         TextButton(
           onPressed: busy ? null : onToggleMode,
           child: Text(
             createAccount ? 'Se connecter' : 'Créer un compte membre',
           ),
+        ),
+        TextButton(
+          onPressed: busy
+              ? null
+              : () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => const VisiteurPage()),
+                ),
+          child: const Text('Continuer en visiteur'),
         ),
       ],
     ),
@@ -454,33 +467,34 @@ class _FormLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
     text,
-    style: const TextStyle(
-      color: kInk,
+    style: TextStyle(
+      color: context.ink,
       fontSize: 12,
       fontWeight: FontWeight.w700,
     ),
   );
 }
 
-InputDecoration _inputDecoration({
+InputDecoration _inputDecoration(
+  BuildContext context, {
   required String hint,
   required IconData icon,
 }) => InputDecoration(
   hintText: hint,
   prefixIcon: Icon(icon, size: 19),
   filled: true,
-  fillColor: const Color(0xFFFAFBFA),
+  fillColor: context.champ,
   contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
   border: OutlineInputBorder(
     borderRadius: BorderRadius.circular(13),
-    borderSide: const BorderSide(color: Color(0xFFE2E8E3)),
+    borderSide: BorderSide(color: context.bordure),
   ),
   enabledBorder: OutlineInputBorder(
     borderRadius: BorderRadius.circular(13),
-    borderSide: const BorderSide(color: Color(0xFFE2E8E3)),
+    borderSide: BorderSide(color: context.bordure),
   ),
   focusedBorder: OutlineInputBorder(
     borderRadius: BorderRadius.circular(13),
-    borderSide: const BorderSide(color: kGreen, width: 1.5),
+    borderSide: BorderSide(color: context.accent, width: 1.5),
   ),
 );

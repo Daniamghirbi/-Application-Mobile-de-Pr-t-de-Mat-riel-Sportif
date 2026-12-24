@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:pretdematerielsportif/models/materiel.dart';
+import 'package:pretdematerielsportif/views/catalogue/materiel_page.dart';
 import 'package:pretdematerielsportif/models/evenement_sportif.dart';
 import 'package:pretdematerielsportif/utils/helpers.dart';
 import 'package:pretdematerielsportif/view_models/auth_cubit.dart';
@@ -18,6 +20,7 @@ class HomePage extends StatelessWidget {
   Widget build(BuildContext context) {
     final membre = context.watch<AuthCubit>().state.membre;
     final emprunts = context.watch<EmpruntCubit>().state;
+    final populaires = context.watch<MaterielCubit>().state.populaires;
     context.watch<EvenementCubit>();
     final evenements = context.read<EvenementCubit>().aVenir(DateTime.now());
     return PageFrame(
@@ -28,8 +31,8 @@ class HomePage extends StatelessWidget {
             MaterialLocalizations.of(
               context,
             ).formatFullDate(DateTime.now()).toUpperCase(),
-            style: const TextStyle(
-              color: kMuted,
+            style: TextStyle(
+              color: context.muted,
               letterSpacing: 1.1,
               fontSize: 11,
               fontWeight: FontWeight.w700,
@@ -38,17 +41,17 @@ class HomePage extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             'Bienvenue ${membre?.nom ?? ''} 👋',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 30,
               height: 1.15,
               fontWeight: FontWeight.w800,
-              color: kInk,
+              color: context.ink,
             ),
           ),
           const SizedBox(height: 7),
-          const Text(
+          Text(
             'Prêt à bouger ? Voici votre espace sportif.',
-            style: TextStyle(color: kMuted, fontSize: 15),
+            style: TextStyle(color: context.muted, fontSize: 15),
           ),
           const SizedBox(height: 24),
           _HeroCard(onExplore: () => openTab(context, 1)),
@@ -69,7 +72,7 @@ class HomePage extends StatelessWidget {
                       icon: Icons.inventory_2_outlined,
                       number: '${emprunts.enCours.length}',
                       label: 'Emprunts en cours',
-                      tint: const Color(0xFFE8F3EB),
+                      tint: context.teinteVerte,
                     ),
                   ),
                   SizedBox(
@@ -78,7 +81,7 @@ class HomePage extends StatelessWidget {
                       icon: Icons.event_outlined,
                       number: '${evenements.length}',
                       label: 'Événements à venir',
-                      tint: const Color(0xFFFFF1DF),
+                      tint: context.teinteOrange,
                     ),
                   ),
                   SizedBox(
@@ -87,7 +90,7 @@ class HomePage extends StatelessWidget {
                       icon: Icons.bookmark_border_rounded,
                       number: '${emprunts.enAttente.length}',
                       label: 'Réservations en attente',
-                      tint: const Color(0xFFEAF0FA),
+                      tint: context.teinteBleue,
                     ),
                   ),
                 ],
@@ -95,9 +98,15 @@ class HomePage extends StatelessWidget {
             },
           ),
           const SizedBox(height: 27),
+          if (populaires.isNotEmpty) ...[
+            const SectionHeading(title: 'Matériel populaire', trailing: ''),
+            const SizedBox(height: 13),
+            _EquipmentRow((state) => state.populaires),
+            const SizedBox(height: 17),
+          ],
           const SectionHeading(title: 'Nouveautés', trailing: ''),
           const SizedBox(height: 13),
-          const _EquipmentRow(),
+          _EquipmentRow((state) => state.nouveautes),
           const SizedBox(height: 24),
           if (evenements.isNotEmpty) _NextEventCard(event: evenements.first),
         ],
@@ -172,7 +181,7 @@ class _HeroCard extends StatelessWidget {
                   label: const Text('Explorer le matériel'),
                   style: FilledButton.styleFrom(
                     backgroundColor: Colors.white,
-                    foregroundColor: kGreen,
+                    foregroundColor: context.accent,
                   ),
                 ),
               ],
@@ -223,7 +232,7 @@ class _StatCard extends StatelessWidget {
             color: tint,
             borderRadius: BorderRadius.circular(13),
           ),
-          child: Icon(icon, color: kGreen, size: 21),
+          child: Icon(icon, color: context.accent, size: 21),
         ),
         const SizedBox(width: 13),
         Expanded(
@@ -232,13 +241,13 @@ class _StatCard extends StatelessWidget {
             children: [
               Text(
                 number,
-                style: const TextStyle(
-                  color: kInk,
+                style: TextStyle(
+                  color: context.ink,
                   fontSize: 21,
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              Text(label, style: const TextStyle(color: kMuted, fontSize: 12)),
+              Text(label, style: TextStyle(color: context.muted, fontSize: 12)),
             ],
           ),
         ),
@@ -258,23 +267,20 @@ class _NextEventCard extends StatelessWidget {
           width: 50,
           height: 50,
           decoration: BoxDecoration(
-            color: const Color(0xFFFFF1DF),
+            color: context.teinteOrange,
             borderRadius: BorderRadius.circular(14),
           ),
-          child: const Icon(
-            Icons.emoji_events_outlined,
-            color: Color(0xFFB87927),
-          ),
+          child: Icon(Icons.emoji_events_outlined, color: context.orange),
         ),
         const SizedBox(width: 13),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'PROCHAIN RENDEZ-VOUS',
                 style: TextStyle(
-                  color: kMuted,
+                  color: context.muted,
                   fontSize: 10,
                   letterSpacing: .7,
                   fontWeight: FontWeight.w700,
@@ -283,44 +289,53 @@ class _NextEventCard extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 '${event.titre} · ${formatDate(event.date)}',
-                style: const TextStyle(
-                  color: kInk,
+                style: TextStyle(
+                  color: context.ink,
                   fontWeight: FontWeight.w700,
                 ),
               ),
             ],
           ),
         ),
-        const Icon(Icons.arrow_forward_ios_rounded, size: 15, color: kMuted),
+        Icon(Icons.arrow_forward_ios_rounded, size: 15, color: context.muted),
       ],
     ),
   );
 }
 
 class _EquipmentRow extends StatelessWidget {
-  const _EquipmentRow();
+  const _EquipmentRow(this.choix);
+  final List<Materiel> Function(MaterielState state) choix;
 
   @override
   Widget build(BuildContext context) {
     final state = context.watch<MaterielCubit>().state;
     if (state.loading) return const Center(child: CircularProgressIndicator());
-    if (state.nouveautes.isEmpty) {
+    final materiels = choix(state);
+    if (materiels.isEmpty) {
       return const SurfaceCard(child: Text('Aucun matériel disponible.'));
     }
     return Column(
       children: [
-        for (final materiel in state.nouveautes) ...[
-          SurfaceCard(
-            child: Row(
-              children: [
-                Icon(iconeCategorie(materiel.categorie), color: kGreen),
-                const SizedBox(width: 12),
-                Expanded(child: Text(materiel.nom)),
-                Text(
-                  materiel.etat.libelle,
-                  style: const TextStyle(color: kMuted, fontSize: 12),
-                ),
-              ],
+        for (final materiel in materiels) ...[
+          InkWell(
+            borderRadius: BorderRadius.circular(17),
+            onTap: () => ouvrirFiche(context, materiel),
+            child: SurfaceCard(
+              child: Row(
+                children: [
+                  Icon(
+                    iconeCategorie(materiel.categorie),
+                    color: context.accent,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(child: Text(materiel.nom)),
+                  Text(
+                    materiel.etat.libelle,
+                    style: TextStyle(color: context.muted, fontSize: 12),
+                  ),
+                ],
+              ),
             ),
           ),
           const SizedBox(height: 10),

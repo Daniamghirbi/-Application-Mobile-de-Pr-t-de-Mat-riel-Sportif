@@ -34,10 +34,13 @@ class MaterielCard extends StatelessWidget {
               width: 52,
               height: 52,
               decoration: BoxDecoration(
-                color: const Color(0xFFE6F3E8),
+                color: context.teinteVerte,
                 borderRadius: BorderRadius.circular(14),
               ),
-              child: Icon(iconeCategorie(materiel.categorie), color: kGreen),
+              child: Icon(
+                iconeCategorie(materiel.categorie),
+                color: context.accent,
+              ),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -46,8 +49,8 @@ class MaterielCard extends StatelessWidget {
                 children: [
                   Text(
                     materiel.nom,
-                    style: const TextStyle(
-                      color: kInk,
+                    style: TextStyle(
+                      color: context.ink,
                       fontWeight: FontWeight.w700,
                       fontSize: 15,
                     ),
@@ -55,7 +58,7 @@ class MaterielCard extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     '${materiel.categorie} · ${materiel.reference} · ${materiel.etat.libelle}',
-                    style: const TextStyle(color: kMuted, fontSize: 12),
+                    style: TextStyle(color: context.muted, fontSize: 12),
                   ),
                 ],
               ),
@@ -64,7 +67,7 @@ class MaterielCard extends StatelessWidget {
         ),
         if (materiel.description.isNotEmpty) ...[
           const SizedBox(height: 10),
-          Text(materiel.description, style: const TextStyle(color: kInk)),
+          Text(materiel.description, style: TextStyle(color: context.ink)),
         ],
         const SizedBox(height: 10),
         Text(
@@ -72,7 +75,7 @@ class MaterielCard extends StatelessWidget {
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w700,
-            color: materiel.empruntable ? kGreen : const Color(0xFFB36A25),
+            color: materiel.empruntable ? context.accent : context.orange,
           ),
         ),
         const SizedBox(height: 8),

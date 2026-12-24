@@ -29,20 +29,20 @@ class BrandMark extends StatelessWidget {
         children: [
           mark,
           const SizedBox(width: 10),
-          const Text(
+          Text(
             'Sport',
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w800,
-              color: kInk,
+              color: context.ink,
             ),
           ),
-          const Text(
+          Text(
             'Associatif',
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w500,
-              color: kGreen,
+              color: context.accent,
             ),
           ),
         ],
@@ -64,8 +64,8 @@ class SectionHeading extends StatelessWidget {
       Expanded(
         child: Text(
           title,
-          style: const TextStyle(
-            color: kInk,
+          style: TextStyle(
+            color: context.ink,
             fontSize: 16,
             fontWeight: FontWeight.w800,
           ),
@@ -78,8 +78,8 @@ class SectionHeading extends StatelessWidget {
           child: Text(
             trailing,
             textAlign: TextAlign.end,
-            style: const TextStyle(
-              color: kGreen,
+            style: TextStyle(
+              color: context.accent,
               fontSize: 12,
               fontWeight: FontWeight.w600,
             ),
@@ -104,8 +104,8 @@ class TitleBlock extends StatelessWidget {
     children: [
       Text(
         eyebrow,
-        style: const TextStyle(
-          color: kGreen,
+        style: TextStyle(
+          color: context.accent,
           fontSize: 10,
           letterSpacing: 1.1,
           fontWeight: FontWeight.w800,
@@ -114,15 +114,15 @@ class TitleBlock extends StatelessWidget {
       const SizedBox(height: 7),
       Text(
         title,
-        style: const TextStyle(
-          color: kInk,
+        style: TextStyle(
+          color: context.ink,
           fontSize: 27,
           fontWeight: FontWeight.w800,
           height: 1.15,
         ),
       ),
       const SizedBox(height: 6),
-      Text(subtitle, style: const TextStyle(color: kMuted, fontSize: 13)),
+      Text(subtitle, style: TextStyle(color: context.muted, fontSize: 13)),
     ],
   );
 }
@@ -134,9 +134,9 @@ class SurfaceCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(15),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: context.surface,
       borderRadius: BorderRadius.circular(17),
-      border: Border.all(color: const Color(0xFFE8ECE8)),
+      border: Border.all(color: context.bordure),
       boxShadow: const [
         BoxShadow(
           color: Color(0x08000000),

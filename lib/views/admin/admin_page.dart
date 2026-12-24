@@ -14,6 +14,7 @@ import 'package:pretdematerielsportif/view_models/auth_cubit.dart';
 import 'package:pretdematerielsportif/utils/constants.dart';
 import 'package:pretdematerielsportif/widgets/common.dart';
 import 'package:pretdematerielsportif/models/emprunt.dart';
+import 'package:pretdematerielsportif/models/maintenance.dart';
 import 'package:pretdematerielsportif/views/app_shell.dart';
 import 'package:pretdematerielsportif/views/admin/maintenance_page.dart';
 
@@ -23,7 +24,11 @@ class AdminGate extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (context.watch<AuthCubit>().state.isAdmin) {
-      return const AdminDashboardPage();
+      return BlocProvider(
+        create: (context) =>
+            MaintenanceCubit(context.read<MaintenanceService>()),
+        child: const AdminDashboardPage(),
+      );
     }
     return PageFrame(
       child: Center(
@@ -33,17 +38,20 @@ class AdminGate extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.lock_outline, color: kGreen, size: 36),
+                Icon(Icons.lock_outline, color: context.accent, size: 36),
                 const SizedBox(height: 12),
-                const Text(
+                Text(
                   'Accès réservé à l’administrateur',
-                  style: TextStyle(color: kInk, fontWeight: FontWeight.w700),
+                  style: TextStyle(
+                    color: context.ink,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 const SizedBox(height: 8),
-                const Text(
+                Text(
                   'Le rôle admin doit être attribué au compte dans Firebase.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: kMuted, fontSize: 12),
+                  style: TextStyle(color: context.muted, fontSize: 12),
                 ),
                 const SizedBox(height: 12),
                 TextButton(
@@ -170,6 +178,23 @@ class _AdminOverview extends StatelessWidget {
         return const Center(child: CircularProgressIndicator());
       }
       final loans = state.tous;
+      final defauts = context
+          .watch<MaintenanceCubit>()
+          .state
+          .items
+          .where((m) => m.aTraiter)
+          .toList();
+      final prolongations = loans.where((l) => l.prolongationATraiter).toList();
+      final nbAlertes =
+          loans
+              .where(
+                (l) =>
+                    l.statut == StatutEmprunt.enAttente ||
+                    l.enRetard(DateTime.now()),
+              )
+              .length +
+          defauts.length +
+          prolongations.length;
       final pendingLoans = loans
           .where((loan) => loan.statut == StatutEmprunt.enAttente)
           .toList();
@@ -214,7 +239,7 @@ class _AdminOverview extends StatelessWidget {
                           icon: Icons.sports_soccer_rounded,
                           value: '${activeLoans.length}',
                           label: 'Prêts actifs',
-                          tint: const Color(0xFFE6F3E8),
+                          tint: context.teinteVerte,
                         ),
                       ),
                       SizedBox(
@@ -223,7 +248,7 @@ class _AdminOverview extends StatelessWidget {
                           icon: Icons.groups_outlined,
                           value: '$activeMembers',
                           label: 'Membres actifs',
-                          tint: const Color(0xFFE8EAFE),
+                          tint: context.teinteBleue,
                         ),
                       ),
                       SizedBox(
@@ -232,7 +257,7 @@ class _AdminOverview extends StatelessWidget {
                           icon: Icons.bookmark_border_rounded,
                           value: '${pendingLoans.length}',
                           label: 'Demandes en attente',
-                          tint: const Color(0xFFFFF1DF),
+                          tint: context.teinteOrange,
                         ),
                       ),
                     ],
@@ -242,11 +267,10 @@ class _AdminOverview extends StatelessWidget {
               const SizedBox(height: 22),
               SectionHeading(
                 title: 'Alertes à traiter',
-                trailing:
-                    '${pendingLoans.length + overdueLoans.length} en attente',
+                trailing: '$nbAlertes en attente',
               ),
               const SizedBox(height: 10),
-              if (pendingLoans.isEmpty && overdueLoans.isEmpty)
+              if (nbAlertes == 0)
                 const SurfaceCard(child: Text('Aucune alerte à traiter.')),
               for (final loan in pendingLoans) ...[
                 _AdminAlert(
@@ -254,7 +278,26 @@ class _AdminOverview extends StatelessWidget {
                   title: 'Demande à valider',
                   detail:
                       '${loan.membreNom} · ${loan.materielNom} · demande du ${_date(loan.datePret)}',
-                  color: kGreen,
+                  color: context.accent,
+                ),
+                const SizedBox(height: 8),
+              ],
+              for (final loan in prolongations) ...[
+                _AdminAlert(
+                  icon: Icons.more_time_rounded,
+                  title: 'Prolongation à traiter',
+                  detail:
+                      '${loan.membreNom} · ${loan.materielNom} · jusqu’au ${_date(loan.prolongationDemandee!)}',
+                  color: context.accent,
+                ),
+                const SizedBox(height: 8),
+              ],
+              for (final Maintenance defaut in defauts) ...[
+                _AdminAlert(
+                  icon: Icons.report_problem_outlined,
+                  title: 'Défaut signalé',
+                  detail: '${defaut.materielNom} · ${defaut.description}',
+                  color: context.orange,
                 ),
                 const SizedBox(height: 8),
               ],
@@ -264,7 +307,7 @@ class _AdminOverview extends StatelessWidget {
                   title: 'Retour en retard',
                   detail:
                       '${loan.membreNom} · ${loan.materielNom} · échéance ${_date(loan.dateRetourPrevue)}',
-                  color: const Color(0xFFB56A2A),
+                  color: context.orange,
                 ),
                 const SizedBox(height: 8),
               ],
@@ -317,7 +360,7 @@ class _AdminMetric extends StatelessWidget {
             color: tint,
             borderRadius: BorderRadius.circular(13),
           ),
-          child: Icon(icon, color: kGreen),
+          child: Icon(icon, color: context.accent),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -326,13 +369,13 @@ class _AdminMetric extends StatelessWidget {
             children: [
               Text(
                 value,
-                style: const TextStyle(
-                  color: kInk,
+                style: TextStyle(
+                  color: context.ink,
                   fontSize: 20,
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              Text(label, style: const TextStyle(color: kMuted, fontSize: 11)),
+              Text(label, style: TextStyle(color: context.muted, fontSize: 11)),
             ],
           ),
         ),
@@ -363,14 +406,17 @@ class _AdminAlert extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: const TextStyle(
-                  color: kInk,
+                style: TextStyle(
+                  color: context.ink,
                   fontWeight: FontWeight.w700,
                   fontSize: 13,
                 ),
               ),
               const SizedBox(height: 3),
-              Text(detail, style: const TextStyle(color: kMuted, fontSize: 11)),
+              Text(
+                detail,
+                style: TextStyle(color: context.muted, fontSize: 11),
+              ),
             ],
           ),
         ),
@@ -396,7 +442,7 @@ class _AdminAction extends StatelessWidget {
       borderRadius: BorderRadius.circular(12),
       child: Row(
         children: [
-          Icon(icon, color: kGreen),
+          Icon(icon, color: context.accent),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -404,8 +450,8 @@ class _AdminAction extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
-                    color: kInk,
+                  style: TextStyle(
+                    color: context.ink,
                     fontWeight: FontWeight.w700,
                     fontSize: 13,
                   ),
@@ -413,12 +459,12 @@ class _AdminAction extends StatelessWidget {
                 const SizedBox(height: 3),
                 Text(
                   detail,
-                  style: const TextStyle(color: kMuted, fontSize: 11),
+                  style: TextStyle(color: context.muted, fontSize: 11),
                 ),
               ],
             ),
           ),
-          const Icon(Icons.chevron_right_rounded, color: kMuted),
+          Icon(Icons.chevron_right_rounded, color: context.muted),
         ],
       ),
     ),

@@ -90,7 +90,7 @@ class _MaintenanceManagementPageState extends State<MaintenanceManagementPage> {
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Icon(Icons.build_outlined, color: kGreen),
+                          Icon(Icons.build_outlined, color: context.accent),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(
@@ -98,8 +98,8 @@ class _MaintenanceManagementPageState extends State<MaintenanceManagementPage> {
                               children: [
                                 Text(
                                   maintenance.materielNom,
-                                  style: const TextStyle(
-                                    color: kInk,
+                                  style: TextStyle(
+                                    color: context.ink,
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
@@ -108,8 +108,8 @@ class _MaintenanceManagementPageState extends State<MaintenanceManagementPage> {
                                 const SizedBox(height: 5),
                                 Text(
                                   'Début : ${_date(maintenance.dateDebut)}${maintenance.dateFin == null ? '' : ' · Fin : ${_date(maintenance.dateFin!)}'}${maintenance.cout == null ? '' : ' · ${maintenance.cout!.toStringAsFixed(2)}'}',
-                                  style: const TextStyle(
-                                    color: kMuted,
+                                  style: TextStyle(
+                                    color: context.muted,
                                     fontSize: 12,
                                   ),
                                 ),
@@ -124,8 +124,8 @@ class _MaintenanceManagementPageState extends State<MaintenanceManagementPage> {
                                 maintenance.statut,
                                 style: TextStyle(
                                   color: maintenance.dateFin == null
-                                      ? const Color(0xFFB56A2A)
-                                      : kGreen,
+                                      ? context.orange
+                                      : context.accent,
                                   fontWeight: FontWeight.w700,
                                   fontSize: 12,
                                 ),

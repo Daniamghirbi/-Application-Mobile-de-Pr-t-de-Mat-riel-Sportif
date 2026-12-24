@@ -118,7 +118,7 @@ class _MessagesPageState extends State<MessagesPage> {
                     decoration: InputDecoration(
                       hintText: 'Écrire un message…',
                       filled: true,
-                      fillColor: Colors.white,
+                      fillColor: context.surface,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(24),
                         borderSide: BorderSide.none,
@@ -162,7 +162,7 @@ class _MessageBubble extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
         constraints: const BoxConstraints(maxWidth: 280),
         decoration: BoxDecoration(
-          color: mine ? const Color(0xFFDDEFE2) : Colors.white,
+          color: mine ? context.teinteVerte : context.surface,
           borderRadius: BorderRadius.circular(15),
         ),
         child: Column(
@@ -170,18 +170,18 @@ class _MessageBubble extends StatelessWidget {
           children: [
             Text(
               mine ? 'Vous' : message.auteurNom,
-              style: const TextStyle(
-                color: kGreen,
+              style: TextStyle(
+                color: context.accent,
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(height: 4),
-            Text(message.contenu, style: const TextStyle(color: kInk)),
+            Text(message.contenu, style: TextStyle(color: context.ink)),
             const SizedBox(height: 4),
             Text(
               '${formatDate(message.dateEnvoi)} · ${TimeOfDay.fromDateTime(message.dateEnvoi).format(context)}',
-              style: const TextStyle(color: kMuted, fontSize: 10),
+              style: TextStyle(color: context.muted, fontSize: 10),
             ),
           ],
         ),

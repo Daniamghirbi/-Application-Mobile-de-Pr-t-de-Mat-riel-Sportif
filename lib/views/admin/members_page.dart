@@ -44,14 +44,17 @@ class MembersPage extends StatelessWidget {
                         children: [
                           Text(
                             membre.nom,
-                            style: const TextStyle(
-                              color: kInk,
+                            style: TextStyle(
+                              color: context.ink,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
                           Text(
                             '${membre.email}\n${membre.telephone} · ${membre.statut.valeur}',
-                            style: const TextStyle(color: kMuted, fontSize: 12),
+                            style: TextStyle(
+                              color: context.muted,
+                              fontSize: 12,
+                            ),
                           ),
                         ],
                       ),

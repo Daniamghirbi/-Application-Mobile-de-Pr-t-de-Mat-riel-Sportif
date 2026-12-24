@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pretdematerielsportif/models/materiel.dart';
+import 'package:pretdematerielsportif/view_models/auth_cubit.dart';
 import 'package:pretdematerielsportif/view_models/materiel_cubit.dart';
 import 'package:pretdematerielsportif/views/admin/inventory_page.dart';
 import 'package:pretdematerielsportif/views/catalogue/catalogue_page.dart';
 
+import 'helpers/fake_auth_service.dart';
 import 'helpers/fake_materiel_service.dart';
 
 const ballon = Materiel(
@@ -47,12 +49,21 @@ void main() {
     tester.view.physicalSize = const Size(360, 740);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
+    final auth = FakeAuthService();
     await tester.pumpWidget(
-      BlocProvider(
-        create: (_) => MaterielCubit(FakeMaterielService([ballon])),
+      MultiBlocProvider(
+        providers: [
+          BlocProvider(create: (_) => AuthCubit(auth), lazy: false),
+          BlocProvider(
+            create: (_) => MaterielCubit(FakeMaterielService([ballon])),
+          ),
+        ],
         child: MaterialApp(home: page),
       ),
     );
+    auth.session.add('u1');
+    await tester.pump();
+    auth.profil.add(membreTest());
     await tester.pumpAndSettle();
   }
 

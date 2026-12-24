@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:pretdematerielsportif/utils/helpers.dart';
+import 'package:pretdematerielsportif/widgets/calendrier_mois.dart';
 import 'package:pretdematerielsportif/view_models/evenement_cubit.dart';
 import 'package:pretdematerielsportif/view_models/liste_cubit.dart';
 import 'package:pretdematerielsportif/view_models/auth_cubit.dart';
@@ -15,6 +17,9 @@ class EventsPage extends StatefulWidget {
 }
 
 class _EventsPageState extends State<EventsPage> {
+  /// Jour choisi dans le calendrier ; `null` : tous les événements.
+  DateTime? _jour;
+
   Future<void> _addEvent() async {
     final cubit = context.read<EvenementCubit>();
     final draft = await showDialog<_EventDraft>(
@@ -68,14 +73,35 @@ class _EventsPageState extends State<EventsPage> {
             if (state.loading) {
               return const Center(child: CircularProgressIndicator());
             }
-            final events = state.items;
-            if (events.isEmpty) {
-              return const SurfaceCard(
-                child: Text('Aucun événement planifié pour le moment.'),
-              );
-            }
+            final jour = _jour;
+            final events = [
+              for (final event in state.items)
+                if (jour == null || jourId(event.date) == jourId(jour)) event,
+            ];
             return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                CalendrierMois(
+                  marques: {for (final e in state.items) jourId(e.date)},
+                  selection: jour,
+                  onSelection: (choix) => setState(() => _jour = choix),
+                ),
+                const SizedBox(height: 18),
+                SectionHeading(
+                  title: jour == null
+                      ? 'Tous les événements'
+                      : 'Le ${formatDate(jour)}',
+                  trailing: '${events.length}',
+                ),
+                const SizedBox(height: 10),
+                if (events.isEmpty)
+                  SurfaceCard(
+                    child: Text(
+                      jour == null
+                          ? 'Aucun événement planifié pour le moment.'
+                          : 'Aucun événement ce jour-là.',
+                    ),
+                  ),
                 for (final event in events) ...[
                   _EventCard(key: ValueKey(event.id), event: event),
                   const SizedBox(height: 12),
@@ -223,9 +249,10 @@ class _EventCard extends StatefulWidget {
 }
 
 class _EventCardState extends State<_EventCard> {
-  late final _participants = context.read<EvenementCubit>().participants(
-    widget.event.id,
-  );
+  /// Les inscrits ne sont pas visibles sans compte.
+  late final _participants = context.read<AuthCubit>().state.membre == null
+      ? null
+      : context.read<EvenementCubit>().participants(widget.event.id);
 
   EvenementSportif get event => widget.event;
 
@@ -239,8 +266,8 @@ class _EventCardState extends State<_EventCard> {
   }
 
   Color get _tint => event.discipline.toLowerCase().contains('tennis')
-      ? const Color(0xFFFFF2D9)
-      : const Color(0xFFE6F3E8);
+      ? context.teinteOrange
+      : context.teinteVerte;
 
   @override
   Widget build(BuildContext context) => StreamBuilder<Set<String>>(
@@ -265,16 +292,16 @@ class _EventCardState extends State<_EventCard> {
                 children: [
                   Text(
                     '${eventDate.day}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 21,
-                      color: kGreen,
+                      color: context.accent,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
                   Text(
                     '${eventDate.month.toString().padLeft(2, '0')}/${eventDate.year}',
-                    style: const TextStyle(
-                      color: kGreen,
+                    style: TextStyle(
+                      color: context.accent,
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
                     ),
@@ -289,53 +316,56 @@ class _EventCardState extends State<_EventCard> {
                 children: [
                   Text(
                     event.titre,
-                    style: const TextStyle(
-                      color: kInk,
+                    style: TextStyle(
+                      color: context.ink,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     '${event.discipline} · ${event.lieu} · ${TimeOfDay.fromDateTime(eventDate).format(context)}',
-                    style: const TextStyle(color: kMuted, fontSize: 12),
+                    style: TextStyle(color: context.muted, fontSize: 12),
                   ),
                   const SizedBox(height: 8),
                   Row(
                     children: [
-                      Icon(_icon, size: 15, color: kGreen),
+                      Icon(_icon, size: 15, color: context.accent),
                       const SizedBox(width: 5),
                       Expanded(
                         child: Text(
-                          '${participants.length} participant(s)',
-                          style: const TextStyle(color: kMuted, fontSize: 11),
+                          membre == null
+                              ? 'Connectez-vous pour participer'
+                              : '${participants.length} participant(s)',
+                          style: TextStyle(color: context.muted, fontSize: 11),
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 8),
-                  OutlinedButton(
-                    onPressed: membre == null || !snapshot.hasData
-                        ? null
-                        : () async {
-                            try {
-                              await context
-                                  .read<EvenementCubit>()
-                                  .basculerInscription(
-                                    event.id,
-                                    membre,
-                                    inscrit: registered,
+                  if (membre != null)
+                    OutlinedButton(
+                      onPressed: !snapshot.hasData
+                          ? null
+                          : () async {
+                              try {
+                                await context
+                                    .read<EvenementCubit>()
+                                    .basculerInscription(
+                                      event.id,
+                                      membre,
+                                      inscrit: registered,
+                                    );
+                              } catch (error) {
+                                if (context.mounted) {
+                                  showNotice(
+                                    context,
+                                    AuthCubit.messageFor(error),
                                   );
-                            } catch (error) {
-                              if (context.mounted) {
-                                showNotice(
-                                  context,
-                                  AuthCubit.messageFor(error),
-                                );
+                                }
                               }
-                            }
-                          },
-                    child: Text(registered ? 'Annuler' : 'Participer'),
-                  ),
+                            },
+                      child: Text(registered ? 'Annuler' : 'Participer'),
+                    ),
                 ],
               ),
             ),
