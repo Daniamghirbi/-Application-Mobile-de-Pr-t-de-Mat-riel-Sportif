@@ -35,6 +35,12 @@ Pour créer le premier administrateur, s'inscrire dans l'application, puis mettr
 
 APK : `flutter build apk --release`, généré dans `build/app/outputs/flutter-apk/`.
 
+## Maquettes
+
+Les 12 écrans sont dans [`docs/maquettes`](docs/maquettes) : `maquettes-figma.svg` s'importe dans Figma, `maquettes.pdf` se lit partout.
+
+![Aperçu des maquettes](docs/maquettes/apercu.png)
+
 ## Tests
 
 - Application : `flutter test`
