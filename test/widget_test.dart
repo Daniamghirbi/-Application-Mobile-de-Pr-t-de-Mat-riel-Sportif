@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pretdematerielsportif/main.dart';
 
 import 'helpers/fake_auth_service.dart';
+import 'helpers/fake_emprunt_service.dart';
 import 'helpers/fake_materiel_service.dart';
 
 void main() {
@@ -18,6 +19,7 @@ void main() {
       SportAssociatifApp(
         authService: service,
         materielService: FakeMaterielService(),
+        empruntService: FakeEmpruntService(),
       ),
     );
   }

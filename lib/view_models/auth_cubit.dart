@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:pretdematerielsportif/utils/helpers.dart';
 import 'package:pretdematerielsportif/models/membre_sportif.dart';
 import 'package:pretdematerielsportif/services/auth_service.dart';
 import 'package:pretdematerielsportif/view_models/auth_state.dart';
@@ -103,6 +104,7 @@ class AuthCubit extends Cubit<AuthState> {
   );
 
   static String messageFor(Object error) {
+    if (error is MetierException) return error.message;
     if (error is! FirebaseException) return 'Une erreur est survenue : $error';
     return switch (error.code) {
       'email-already-in-use' => 'Cette adresse e-mail est déjà utilisée.',

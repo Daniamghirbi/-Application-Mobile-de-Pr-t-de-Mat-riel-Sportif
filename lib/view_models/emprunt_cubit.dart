@@ -1,0 +1,76 @@
+import 'dart:async';
+
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:pretdematerielsportif/models/emprunt.dart';
+import 'package:pretdematerielsportif/models/materiel.dart';
+import 'package:pretdematerielsportif/models/membre_sportif.dart';
+import 'package:pretdematerielsportif/services/emprunt_service.dart';
+
+class EmpruntState {
+  const EmpruntState({
+    this.loading = true,
+    this.tous = const [],
+    this.miens = const [],
+    this.error,
+  });
+
+  final bool loading;
+
+  /// Tous les prêts du club pour un admin, sinon ceux du membre.
+  final List<Emprunt> tous;
+  final List<Emprunt> miens;
+  final Object? error;
+
+  List<Emprunt> get enCours => miens
+      .where((e) => !e.statut.termine && e.statut != StatutEmprunt.enAttente)
+      .toList();
+  List<Emprunt> get enAttente =>
+      miens.where((e) => e.statut == StatutEmprunt.enAttente).toList();
+  List<Emprunt> get historique => miens.where((e) => e.statut.termine).toList();
+}
+
+/// Prêts visibles par l'utilisateur et actions associées.
+class EmpruntCubit extends Cubit<EmpruntState> {
+  EmpruntCubit(this._service, this._membre) : super(const EmpruntState()) {
+    _subscription = _service
+        .watch(membreId: _membre.estAdmin ? null : _membre.uid)
+        .listen(
+          (liste) => emit(
+            EmpruntState(
+              loading: false,
+              tous: liste,
+              miens: liste.where((e) => e.membreId == _membre.uid).toList(),
+            ),
+          ),
+          onError: (Object error) =>
+              emit(EmpruntState(loading: false, error: error)),
+        );
+  }
+
+  final EmpruntService _service;
+  final MembreSportif _membre;
+  late final StreamSubscription<List<Emprunt>> _subscription;
+
+  Future<Set<String>> joursReserves(String materielId) =>
+      _service.joursReserves(materielId);
+
+  Future<void> reserver(
+    Materiel materiel,
+    DateTime debut,
+    DateTime fin,
+  ) async => _service.reserver(
+    materiel: materiel,
+    membre: _membre,
+    debut: debut,
+    fin: fin,
+  );
+
+  Future<void> changerStatut(Emprunt emprunt, StatutEmprunt statut) =>
+      _service.changerStatut(emprunt.id, statut);
+
+  @override
+  Future<void> close() async {
+    await _subscription.cancel();
+    return super.close();
+  }
+}

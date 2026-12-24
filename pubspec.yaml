@@ -38,6 +38,8 @@ dependencies:
   firebase_auth: ^7.0.0
   cloud_firestore: ^7.0.0
   flutter_bloc: ^9.1.4
+  flutter_localizations:
+    sdk: flutter
 
 dev_dependencies:
   flutter_test:

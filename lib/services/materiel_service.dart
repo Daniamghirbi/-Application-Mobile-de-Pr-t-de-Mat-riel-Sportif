@@ -1,4 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:pretdematerielsportif/models/emprunt.dart';
+import 'package:pretdematerielsportif/utils/helpers.dart';
 import 'package:pretdematerielsportif/models/materiel.dart';
 
 /// Lecture et gestion de l'inventaire dans Firestore.
@@ -28,5 +30,19 @@ class MaterielService {
         })
       : _collection.doc(materiel.id).update(materiel.toMap());
 
-  Future<void> delete(String id) => _collection.doc(id).delete();
+  /// Refuse la suppression tant qu'un prêt concerne ce matériel.
+  Future<void> delete(String id) async {
+    final prets = await _db
+        .collection('emprunts')
+        .where('materielId', isEqualTo: id)
+        .get();
+    if (prets.docs.any(
+      (d) => !Emprunt.fromMap(d.id, d.data()).statut.termine,
+    )) {
+      throw const MetierException(
+        'Ce matériel a un prêt ou une demande en cours.',
+      );
+    }
+    await _collection.doc(id).delete();
+  }
 }

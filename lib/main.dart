@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:pretdematerielsportif/services/emprunt_service.dart';
 import 'package:pretdematerielsportif/services/materiel_service.dart';
 import 'package:pretdematerielsportif/services/auth_service.dart';
 import 'package:pretdematerielsportif/utils/constants.dart';
@@ -20,6 +22,7 @@ Future<void> main() async {
         ? SportAssociatifApp(
             authService: AuthService(),
             materielService: MaterielService(),
+            empruntService: EmpruntService(),
           )
         : const _FirebaseUnavailableApp(),
   );
@@ -30,18 +33,26 @@ class SportAssociatifApp extends StatelessWidget {
     super.key,
     required this.authService,
     required this.materielService,
+    required this.empruntService,
   });
   final AuthService authService;
   final MaterielService materielService;
+  final EmpruntService empruntService;
 
   @override
-  Widget build(BuildContext context) => RepositoryProvider.value(
-    value: materielService,
+  Widget build(BuildContext context) => MultiRepositoryProvider(
+    providers: [
+      RepositoryProvider.value(value: materielService),
+      RepositoryProvider.value(value: empruntService),
+    ],
     child: BlocProvider(
       create: (_) => AuthCubit(authService),
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
         title: 'SportAssociatif',
+        locale: const Locale('fr'),
+        supportedLocales: const [Locale('fr')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
         theme: ThemeData(
           useMaterial3: true,
           scaffoldBackgroundColor: kCanvas,
