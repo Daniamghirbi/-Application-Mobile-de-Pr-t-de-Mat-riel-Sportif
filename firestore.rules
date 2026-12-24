@@ -21,7 +21,8 @@ service cloud.firestore {
     }
 
     match /materiel/{materielId} {
-      allow read: if signedIn();
+      // Un visiteur sans compte voit seulement le matériel proposé au prêt.
+      allow read: if signedIn() || resource.data.disponible == true;
       allow write: if isAdmin();
 
       // Un document par jour réservé : sa création échoue s'il existe déjà,
@@ -36,6 +37,10 @@ service cloud.firestore {
           empruntApres(request.resource.data.empruntId).membreId == request.auth.uid &&
           empruntApres(request.resource.data.empruntId).materielId == materielId &&
           empruntApres(request.resource.data.empruntId).statut == 'en attente' &&
+          jour in empruntApres(request.resource.data.empruntId).jours;
+        // Prolongation acceptée par l'administrateur.
+        allow create: if isAdmin() &&
+          empruntApres(request.resource.data.empruntId).materielId == materielId &&
           jour in empruntApres(request.resource.data.empruntId).jours;
         allow update: if false;
         allow delete: if isAdmin() || (signedIn() &&
@@ -70,15 +75,30 @@ service cloud.firestore {
         resource.data.statut == 'en attente' &&
         request.resource.data.statut == 'annulé' &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['statut']));
+      // Il peut aussi demander une prolongation de 7 jours au maximum.
+      allow update: if isActif() &&
+        resource.data.membreId == request.auth.uid &&
+        resource.data.statut in ['approuvé', 'emprunté'] &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['prolongationDemandee']) &&
+        request.resource.data.prolongationDemandee > resource.data.dateRetourPrevue &&
+        request.resource.data.prolongationDemandee <= resource.data.dateRetourPrevue + duration.value(169, 'h');
       allow delete: if isAdmin();
     }
 
     match /maintenance/{id} {
       allow read, write: if isAdmin();
+      // Un membre peut signaler un défaut, sans lire ni modifier le suivi.
+      allow create: if isActif() &&
+        request.resource.data.signalePar == request.auth.uid &&
+        request.resource.data.statut == 'signalé' &&
+        request.resource.data.cout == null &&
+        request.resource.data.description is string &&
+        request.resource.data.description.size() > 0 &&
+        request.resource.data.description.size() <= 500;
     }
 
     match /evenements/{id} {
-      allow read: if signedIn();
+      allow read: if true;
       allow write: if isAdmin();
 
       match /participants/{uid} {

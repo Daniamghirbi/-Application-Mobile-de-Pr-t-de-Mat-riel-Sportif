@@ -3,7 +3,10 @@ import { after, before, beforeEach, test } from 'node:test';
 import {
   assertFails, assertSucceeds, initializeTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { deleteDoc, doc, getDoc, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
+import {
+  collection, deleteDoc, doc, getDoc, getDocs, query, where, setDoc,
+  updateDoc, writeBatch,
+} from 'firebase/firestore';
 
 let env;
 const db = (uid) => env.authenticatedContext(uid).firestore();
@@ -82,7 +85,6 @@ test('rôle et statut protégés, inventaire réservé à l’admin', async () =
   await assertSucceeds(updateDoc(doc(db('alice'), 'membres/alice'), { nom: 'Alice' }));
   await assertFails(setDoc(doc(db('alice'), 'materiel/x'), { nom: 'X' }));
   await assertSucceeds(setDoc(doc(db('admin'), 'materiel/x'), { nom: 'X' }));
-  await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'materiel/ballon')));
 });
 test('messages : identité vérifiée et suspendus bloqués', async () => {
   const msg = (uid) => ({ uid, contenu: 'Bonjour', dateEnvoi: new Date() });
@@ -91,4 +93,55 @@ test('messages : identité vérifiée et suspendus bloqués', async () => {
   await assertFails(setDoc(doc(db('sam'), 'messages/m3'), msg('sam')));
   await assertFails(deleteDoc(doc(db('bob'), 'messages/m1')));
   await assertSucceeds(deleteDoc(doc(db('admin'), 'messages/m1')));
+});
+
+test('visiteur : matériel proposé et événements visibles, rien d’autre', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'materiel/cache'), { nom: 'Caché', disponible: false });
+    await setDoc(doc(ctx.firestore(), 'evenements/e'), { titre: 'Tournoi' });
+  });
+  const d = env.unauthenticatedContext().firestore();
+  await assertSucceeds(getDocs(query(collection(d, 'materiel'), where('disponible', '==', true))));
+  await assertSucceeds(getDocs(collection(d, 'evenements')));
+  await assertFails(getDocs(collection(d, 'materiel')));
+  await assertFails(getDoc(doc(d, 'materiel/cache')));
+  await assertFails(getDocs(collection(d, 'evenements/e/participants')));
+  await assertFails(getDocs(collection(d, 'messages')));
+  await assertFails(getDocs(collection(d, 'membres')));
+  await assertFails(setDoc(doc(d, 'evenements/x'), { titre: 'X' }));
+});
+test('prolongation : demandée par le membre, accordée par l’admin', async () => {
+  await reserver('alice', 'e1', ['2027-01-01', '2027-01-02']);
+  const demande = (uid, date) =>
+    updateDoc(doc(db(uid), 'emprunts/e1'), { prolongationDemandee: new Date(date) });
+  await assertFails(demande('alice', '2027-01-04')); // pas encore approuvé
+  await updateDoc(doc(db('admin'), 'emprunts/e1'), { statut: 'approuvé' });
+  await assertFails(demande('bob', '2027-01-04'));
+  await assertFails(demande('alice', '2027-01-12'));
+  await assertFails(updateDoc(doc(db('alice'), 'emprunts/e1'), { dateRetourPrevue: new Date('2027-01-04') }));
+  await assertSucceeds(demande('alice', '2027-01-03'));
+  const accepter = (uid) => {
+    const d = db(uid);
+    const batch = writeBatch(d);
+    batch.update(doc(d, 'emprunts/e1'), {
+      dateRetourPrevue: new Date('2027-01-03'), jours: ['2027-01-01', '2027-01-02', '2027-01-03'],
+    });
+    batch.set(doc(d, 'materiel/ballon/creneaux/2027-01-03'), { empruntId: 'e1' });
+    return batch.commit();
+  };
+  await assertFails(accepter('alice'));
+  await assertSucceeds(accepter('admin'));
+  await assertFails(reserver('bob', 'e2', ['2027-01-03']));
+});
+test('défaut signalé par un membre, suivi réservé à l’admin', async () => {
+  const defaut = (uid, statut = 'signalé') => ({
+    materielNom: 'Ballon', description: 'Crevé', statut, cout: null, signalePar: uid,
+  });
+  await assertSucceeds(setDoc(doc(db('alice'), 'maintenance/m1'), defaut('alice')));
+  await assertFails(setDoc(doc(db('alice'), 'maintenance/m2'), defaut('bob')));
+  await assertFails(setDoc(doc(db('alice'), 'maintenance/m3'), defaut('alice', 'terminée')));
+  await assertFails(setDoc(doc(db('sam'), 'maintenance/m4'), defaut('sam')));
+  await assertFails(updateDoc(doc(db('alice'), 'maintenance/m1'), { statut: 'terminée' }));
+  await assertFails(getDoc(doc(db('bob'), 'maintenance/m1')));
+  await assertSucceeds(getDoc(doc(db('admin'), 'maintenance/m1')));
 });
