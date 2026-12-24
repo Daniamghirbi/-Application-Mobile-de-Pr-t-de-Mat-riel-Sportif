@@ -1,22 +1,31 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:pretdematerielsportif/models/membre_sportif.dart';
 
+/// Accès à Firebase Auth et au profil `membres/{uid}`.
 class AuthService {
-  AuthService._();
+  AuthService({FirebaseAuth? auth, FirebaseFirestore? firestore})
+    : _auth = auth ?? FirebaseAuth.instance,
+      _db = firestore ?? FirebaseFirestore.instance;
 
-  static final _auth = FirebaseAuth.instance;
-  static final _db = FirebaseFirestore.instance;
+  final FirebaseAuth _auth;
+  final FirebaseFirestore _db;
 
-  static User? get currentUser => _auth.currentUser;
+  /// Uid connecté, ou `null`. Firebase conserve la session entre deux
+  /// lancements : la première valeur reflète la session enregistrée.
+  Stream<String?> get sessions =>
+      _auth.authStateChanges().map((user) => user?.uid);
 
-  static Future<bool> hasAdminRole() async {
-    final user = currentUser;
-    if (user == null) return false;
-    final member = await _db.collection('membres').doc(user.uid).get();
-    return member.data()?['role'] == 'admin';
-  }
+  Stream<MembreSportif?> watchMembre(String uid) =>
+      _db.collection('membres').doc(uid).snapshots().map((doc) {
+        final data = doc.data();
+        return data == null ? null : MembreSportif.fromMap(uid, data);
+      });
 
-  static Future<void> createAccount({
+  Future<void> signIn({required String email, required String password}) =>
+      _auth.signInWithEmailAndPassword(email: email.trim(), password: password);
+
+  Future<void> createAccount({
     required String name,
     required String phone,
     required String email,
@@ -26,29 +35,31 @@ class AuthService {
       email: email.trim(),
       password: password,
     );
-    final user = credential.user;
-    if (user == null) throw StateError('Compte Firebase non créé.');
-    await user.updateDisplayName(name.trim());
+    await credential.user!.updateDisplayName(name.trim());
+    await createProfile(name: name, phone: phone);
+  }
+
+  /// Crée le profil du compte connecté. Sert aussi de rattrapage si le compte
+  /// existe mais que l'écriture du profil avait échoué.
+  Future<void> createProfile({
+    required String name,
+    required String phone,
+  }) async {
+    final user = _auth.currentUser;
+    if (user == null) throw StateError('Aucun compte connecté.');
     await _db.collection('membres').doc(user.uid).set({
       'uid': user.uid,
       'nom': name.trim(),
-      'telephone': phone,
-      'email': email.trim(),
+      'telephone': phone.trim(),
+      'email': user.email ?? '',
       'dateAdhesion': FieldValue.serverTimestamp(),
       'role': 'membre',
-      'statut': 'actif',
+      'statut': StatutMembre.actif.valeur,
     });
   }
 
-  static Future<void> signIn({
-    required String email,
-    required String password,
-  }) async {
-    await _auth.signInWithEmailAndPassword(
-      email: email.trim(),
-      password: password,
-    );
-  }
+  Future<void> resetPassword(String email) =>
+      _auth.sendPasswordResetEmail(email: email.trim());
 
-  static Future<void> signOut() => _auth.signOut();
+  Future<void> signOut() => _auth.signOut();
 }

@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:pretdematerielsportif/view_models/auth_cubit.dart';
 import 'package:pretdematerielsportif/utils/constants.dart';
 import 'package:pretdematerielsportif/widgets/common.dart';
-import 'package:pretdematerielsportif/utils/firebase_config.dart';
-import 'package:pretdematerielsportif/services/auth_service.dart';
-import 'package:pretdematerielsportif/views/auth/login_page.dart';
 import 'package:pretdematerielsportif/views/accueil/home_page.dart';
 import 'package:pretdematerielsportif/views/catalogue/catalogue_page.dart';
 import 'package:pretdematerielsportif/views/emprunts/loans_page.dart';
@@ -43,6 +42,7 @@ class _AppShellState extends State<AppShell> {
 
   @override
   Widget build(BuildContext context) {
+    final auth = context.watch<AuthCubit>().state;
     final wide = MediaQuery.sizeOf(context).width >= 850;
     return Scaffold(
       body: SafeArea(
@@ -73,23 +73,13 @@ class _AppShellState extends State<AppShell> {
               child: Column(
                 children: [
                   _TopBar(
-                    roleLabel: _index == 6 ? 'Administrateur' : 'Membre',
+                    initials: auth.membre?.initiales ?? '?',
+                    isAdmin: auth.isAdmin,
                     onNotification: () =>
                         showNotice(context, 'Aucune nouvelle notification'),
                     onOpenProfile: () => setState(() => _index = 5),
                     onOpenAdmin: () => setState(() => _index = 6),
-                    onSignOut: () async {
-                      if (FirebaseConfig.isConfigured) {
-                        await AuthService.signOut();
-                      }
-                      if (!context.mounted) return;
-                      Navigator.of(context).pushAndRemoveUntil(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const LoginPage(),
-                        ),
-                        (route) => false,
-                      );
-                    },
+                    onSignOut: context.read<AuthCubit>().signOut,
                   ),
                   Expanded(
                     child: AnimatedSwitcher(
@@ -122,13 +112,15 @@ class _AppShellState extends State<AppShell> {
 
 class _TopBar extends StatelessWidget {
   const _TopBar({
-    required this.roleLabel,
+    required this.initials,
+    required this.isAdmin,
     required this.onNotification,
     required this.onOpenProfile,
     required this.onOpenAdmin,
     required this.onSignOut,
   });
-  final String roleLabel;
+  final String initials;
+  final bool isAdmin;
   final VoidCallback onNotification;
   final VoidCallback onOpenProfile;
   final VoidCallback onOpenAdmin;
@@ -145,8 +137,7 @@ class _TopBar extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const BrandMark(),
-          const Spacer(),
+          const Expanded(child: BrandMark()),
           IconButton(
             tooltip: 'Notifications',
             onPressed: onNotification,
@@ -160,21 +151,28 @@ class _TopBar extends StatelessWidget {
               if (value == 'admin') onOpenAdmin();
               if (value == 'logout') onSignOut();
             },
-            itemBuilder: (context) => const [
-              PopupMenuItem(value: 'profile', child: Text('Mon espace membre')),
-              PopupMenuItem(
-                value: 'admin',
-                child: Text('Espace administrateur'),
+            itemBuilder: (context) => [
+              const PopupMenuItem(
+                value: 'profile',
+                child: Text('Mon espace membre'),
               ),
-              PopupMenuDivider(),
-              PopupMenuItem(value: 'logout', child: Text('Se déconnecter')),
+              if (isAdmin)
+                const PopupMenuItem(
+                  value: 'admin',
+                  child: Text('Espace administrateur'),
+                ),
+              const PopupMenuDivider(),
+              const PopupMenuItem(
+                value: 'logout',
+                child: Text('Se déconnecter'),
+              ),
             ],
-            child: const CircleAvatar(
+            child: CircleAvatar(
               radius: 18,
-              backgroundColor: Color(0xFFE6F2E8),
+              backgroundColor: const Color(0xFFE6F2E8),
               child: Text(
-                'MS',
-                style: TextStyle(
+                initials,
+                style: const TextStyle(
                   color: kGreen,
                   fontWeight: FontWeight.w700,
                   fontSize: 12,
@@ -182,11 +180,13 @@ class _TopBar extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(width: 10),
-          Text(
-            roleLabel,
-            style: TextStyle(color: kInk, fontWeight: FontWeight.w600),
-          ),
+          if (MediaQuery.sizeOf(context).width >= 600) ...[
+            const SizedBox(width: 10),
+            Text(
+              isAdmin ? 'Administrateur' : 'Membre',
+              style: const TextStyle(color: kInk, fontWeight: FontWeight.w600),
+            ),
+          ],
         ],
       ),
     );

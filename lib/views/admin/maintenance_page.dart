@@ -43,111 +43,114 @@ class _MaintenanceManagementPageState extends State<MaintenanceManagementPage> {
       '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
 
   @override
-  Widget build(BuildContext context) => PageFrame(
-    child: ListView(
-      padding: const EdgeInsets.all(28),
-      children: [
-        const TitleBlock(
-          eyebrow: 'SUIVI DU MATÉRIEL',
-          title: 'Maintenance',
-          subtitle: 'Enregistre les réparations et suis leur avancement.',
-        ),
-        const SizedBox(height: 18),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: FilledButton.icon(
-            onPressed: _addMaintenance,
-            icon: const Icon(Icons.add),
-            label: const Text('Signaler une réparation'),
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Maintenance')),
+    body: PageFrame(
+      child: ListView(
+        padding: const EdgeInsets.all(28),
+        children: [
+          const TitleBlock(
+            eyebrow: 'SUIVI DU MATÉRIEL',
+            title: 'Maintenance',
+            subtitle: 'Enregistre les réparations et suis leur avancement.',
           ),
-        ),
-        const SizedBox(height: 18),
-        StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-          stream: FirestoreService.watchMaintenances(),
-          builder: (context, snapshot) {
-            if (snapshot.hasError) {
-              return SurfaceCard(
-                child: Text(
-                  'Impossible de charger les réparations. Vérifie les règles Firestore de la collection maintenance.\n${snapshot.error}',
-                ),
-              );
-            }
-            if (!snapshot.hasData) {
-              return const Center(child: CircularProgressIndicator());
-            }
-            final records = snapshot.data!.docs
-                .map((doc) => Maintenance.fromMap(doc.id, doc.data()))
-                .toList();
-            if (records.isEmpty) {
-              return const SurfaceCard(
-                child: Text('Aucune réparation enregistrée.'),
-              );
-            }
-            return Column(
-              children: [
-                for (final maintenance in records) ...[
-                  SurfaceCard(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Icon(Icons.build_outlined, color: kGreen),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+          const SizedBox(height: 18),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: FilledButton.icon(
+              onPressed: _addMaintenance,
+              icon: const Icon(Icons.add),
+              label: const Text('Signaler une réparation'),
+            ),
+          ),
+          const SizedBox(height: 18),
+          StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+            stream: FirestoreService.watchMaintenances(),
+            builder: (context, snapshot) {
+              if (snapshot.hasError) {
+                return SurfaceCard(
+                  child: Text(
+                    'Impossible de charger les réparations. Vérifie les règles Firestore de la collection maintenance.\n${snapshot.error}',
+                  ),
+                );
+              }
+              if (!snapshot.hasData) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              final records = snapshot.data!.docs
+                  .map((doc) => Maintenance.fromMap(doc.id, doc.data()))
+                  .toList();
+              if (records.isEmpty) {
+                return const SurfaceCard(
+                  child: Text('Aucune réparation enregistrée.'),
+                );
+              }
+              return Column(
+                children: [
+                  for (final maintenance in records) ...[
+                    SurfaceCard(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Icon(Icons.build_outlined, color: kGreen),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  maintenance.materielNom,
+                                  style: const TextStyle(
+                                    color: kInk,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(maintenance.description),
+                                const SizedBox(height: 5),
+                                Text(
+                                  'Début : ${_date(maintenance.dateDebut)}${maintenance.dateFin == null ? '' : ' · Fin : ${_date(maintenance.dateFin!)}'}${maintenance.cout == null ? '' : ' · ${maintenance.cout!.toStringAsFixed(2)}'}',
+                                  style: const TextStyle(
+                                    color: kMuted,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
                               Text(
-                                maintenance.materielNom,
-                                style: const TextStyle(
-                                  color: kInk,
+                                maintenance.statut,
+                                style: TextStyle(
+                                  color: maintenance.dateFin == null
+                                      ? const Color(0xFFB56A2A)
+                                      : kGreen,
                                   fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(maintenance.description),
-                              const SizedBox(height: 5),
-                              Text(
-                                'Début : ${_date(maintenance.dateDebut)}${maintenance.dateFin == null ? '' : ' · Fin : ${_date(maintenance.dateFin!)}'}${maintenance.cout == null ? '' : ' · ${maintenance.cout!.toStringAsFixed(2)}'}',
-                                style: const TextStyle(
-                                  color: kMuted,
                                   fontSize: 12,
                                 ),
                               ),
+                              if (maintenance.dateFin == null)
+                                TextButton(
+                                  onPressed: () =>
+                                      _finishMaintenance(maintenance),
+                                  child: const Text('Terminer'),
+                                ),
                             ],
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Text(
-                              maintenance.statut,
-                              style: TextStyle(
-                                color: maintenance.dateFin == null
-                                    ? const Color(0xFFB56A2A)
-                                    : kGreen,
-                                fontWeight: FontWeight.w700,
-                                fontSize: 12,
-                              ),
-                            ),
-                            if (maintenance.dateFin == null)
-                              TextButton(
-                                onPressed: () =>
-                                    _finishMaintenance(maintenance),
-                                child: const Text('Terminer'),
-                              ),
-                          ],
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 10),
+                    const SizedBox(height: 10),
+                  ],
                 ],
-              ],
-            );
-          },
-        ),
-      ],
+              );
+            },
+          ),
+        ],
+      ),
     ),
   );
 }

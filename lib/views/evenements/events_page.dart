@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:pretdematerielsportif/view_models/auth_cubit.dart';
 import 'package:pretdematerielsportif/utils/constants.dart';
 import 'package:pretdematerielsportif/widgets/common.dart';
-import 'package:pretdematerielsportif/services/auth_service.dart';
 import 'package:pretdematerielsportif/services/firestore_service.dart';
 import 'package:pretdematerielsportif/models/evenement_sportif.dart';
 
@@ -15,8 +16,6 @@ class EventsPage extends StatefulWidget {
 }
 
 class _EventsPageState extends State<EventsPage> {
-  late final Future<bool> _isAdmin = AuthService.hasAdminRole();
-
   Future<void> _addEvent() async {
     final draft = await showDialog<_EventDraft>(
       context: context,
@@ -49,19 +48,15 @@ class _EventsPageState extends State<EventsPage> {
           subtitle: 'Découvrez les prochaines activités et inscrivez-vous.',
         ),
         const SizedBox(height: 18),
-        FutureBuilder<bool>(
-          future: _isAdmin,
-          builder: (context, adminSnapshot) => adminSnapshot.data == true
-              ? Align(
-                  alignment: Alignment.centerLeft,
-                  child: FilledButton.icon(
-                    onPressed: _addEvent,
-                    icon: const Icon(Icons.add),
-                    label: const Text('Créer un événement'),
-                  ),
-                )
-              : const SizedBox.shrink(),
-        ),
+        if (context.watch<AuthCubit>().state.isAdmin)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: FilledButton.icon(
+              onPressed: _addEvent,
+              icon: const Icon(Icons.add),
+              label: const Text('Créer un événement'),
+            ),
+          ),
         const SizedBox(height: 12),
         StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
           stream: FirestoreService.watchEvents(),

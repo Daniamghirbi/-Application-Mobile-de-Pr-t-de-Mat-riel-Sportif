@@ -1,70 +1,53 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:pretdematerielsportif/view_models/auth_cubit.dart';
 import 'package:pretdematerielsportif/utils/constants.dart';
 import 'package:pretdematerielsportif/widgets/common.dart';
 import 'package:pretdematerielsportif/utils/firebase_config.dart';
-import 'package:pretdematerielsportif/services/auth_service.dart';
 import 'package:pretdematerielsportif/services/firestore_service.dart';
 import 'package:pretdematerielsportif/models/emprunt.dart';
 import 'package:pretdematerielsportif/views/app_shell.dart';
 import 'package:pretdematerielsportif/views/admin/maintenance_page.dart';
 
-class AdminGate extends StatefulWidget {
+class AdminGate extends StatelessWidget {
   const AdminGate({super.key});
 
   @override
-  State<AdminGate> createState() => _AdminGateState();
-}
-
-class _AdminGateState extends State<AdminGate> {
-  late final Future<bool> _access = AuthService.hasAdminRole();
-
-  @override
   Widget build(BuildContext context) {
-    // Keep the dashboard visible for UI preview before Firebase is configured.
-    if (!FirebaseConfig.isConfigured) return const AdminDashboardPage();
-    return FutureBuilder<bool>(
-      future: _access,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState != ConnectionState.done) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        if (snapshot.data == true) return const AdminDashboardPage();
-        return PageFrame(
-          child: Center(
-            child: Padding(
-              padding: const EdgeInsets.all(28),
-              child: SurfaceCard(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.lock_outline, color: kGreen, size: 36),
-                    const SizedBox(height: 12),
-                    const Text(
-                      'Accès réservé à l’administrateur',
-                      style: TextStyle(
-                        color: kInk,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Le rôle admin doit être attribué au compte dans Firebase.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: kMuted, fontSize: 12),
-                    ),
-                    const SizedBox(height: 12),
-                    TextButton(
-                      onPressed: () => openTab(context, 0),
-                      child: const Text('Retour à l’accueil'),
-                    ),
-                  ],
+    if (context.watch<AuthCubit>().state.isAdmin) {
+      return const AdminDashboardPage();
+    }
+    return PageFrame(
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(28),
+          child: SurfaceCard(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.lock_outline, color: kGreen, size: 36),
+                const SizedBox(height: 12),
+                const Text(
+                  'Accès réservé à l’administrateur',
+                  style: TextStyle(color: kInk, fontWeight: FontWeight.w700),
                 ),
-              ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Le rôle admin doit être attribué au compte dans Firebase.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: kMuted, fontSize: 12),
+                ),
+                const SizedBox(height: 12),
+                TextButton(
+                  onPressed: () => openTab(context, 0),
+                  child: const Text('Retour à l’accueil'),
+                ),
+              ],
             ),
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 }

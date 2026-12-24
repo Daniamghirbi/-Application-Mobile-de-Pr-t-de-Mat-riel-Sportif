@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:pretdematerielsportif/view_models/auth_cubit.dart';
+import 'package:pretdematerielsportif/utils/validators.dart';
 import 'package:pretdematerielsportif/utils/constants.dart';
 import 'package:pretdematerielsportif/widgets/common.dart';
-import 'package:pretdematerielsportif/utils/firebase_config.dart';
-import 'package:pretdematerielsportif/services/auth_service.dart';
-import 'package:pretdematerielsportif/views/app_shell.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -22,7 +21,6 @@ class _LoginPageState extends State<LoginPage> {
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
   bool _obscurePassword = true;
-  bool _rememberMe = true;
   bool _createAccount = false;
 
   @override
@@ -35,63 +33,35 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
-  Future<void> _signIn() async {
+  void _submit() {
     if (!_formKey.currentState!.validate()) return;
-    if (!FirebaseConfig.isConfigured) {
-      if (_createAccount) {
-        showNotice(
-          context,
-          'Firebase non configuré : création de compte indisponible.',
-        );
-        return;
-      }
-      showNotice(
-        context,
-        'Mode démo : aucune authentification ni sauvegarde active.',
+    final cubit = context.read<AuthCubit>();
+    if (_createAccount) {
+      cubit.createAccount(
+        name: _nameController.text,
+        phone: _phoneController.text,
+        email: _emailController.text,
+        password: _passwordController.text,
       );
     } else {
-      try {
-        if (_createAccount) {
-          await AuthService.createAccount(
-            name: _nameController.text,
-            phone: _phoneController.text.trim(),
-            email: _emailController.text,
-            password: _passwordController.text,
-          );
-        } else {
-          await AuthService.signIn(
-            email: _emailController.text,
-            password: _passwordController.text,
-          );
-        }
-      } on FirebaseAuthException catch (error) {
-        final message = switch (error.code) {
-          'email-already-in-use' => 'Cette adresse e-mail est déjà utilisée.',
-          'invalid-email' => 'Adresse e-mail invalide.',
-          'weak-password' =>
-            'Le mot de passe doit contenir au moins 8 caractères.',
-          'user-not-found' ||
-          'wrong-password' ||
-          'invalid-credential' => 'E-mail ou mot de passe incorrect.',
-          _ => 'Échec de connexion : ${error.message ?? error.code}',
-        };
-        if (!mounted) return;
-        showNotice(context, message);
-        return;
-      } catch (error) {
-        if (!mounted) return;
-        showNotice(context, 'Impossible d’enregistrer : $error');
-        return;
-      }
+      cubit.signIn(
+        email: _emailController.text,
+        password: _passwordController.text,
+      );
     }
-    if (!mounted) return;
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(builder: (_) => const AppShell()),
-    );
+  }
+
+  void _resetPassword() {
+    if (Validators.email(_emailController.text) != null) {
+      showNotice(context, 'Saisissez d’abord votre adresse e-mail.');
+      return;
+    }
+    context.read<AuthCubit>().resetPassword(_emailController.text);
   }
 
   @override
   Widget build(BuildContext context) {
+    final busy = context.watch<AuthCubit>().state.busy;
     return Scaffold(
       backgroundColor: kCanvas,
       body: SafeArea(
@@ -113,12 +83,11 @@ class _LoginPageState extends State<LoginPage> {
                     confirmPasswordController: _confirmPasswordController,
                     createAccount: _createAccount,
                     obscurePassword: _obscurePassword,
-                    rememberMe: _rememberMe,
+                    busy: busy,
                     onTogglePassword: () =>
                         setState(() => _obscurePassword = !_obscurePassword),
-                    onRememberChanged: (value) =>
-                        setState(() => _rememberMe = value),
-                    onSignIn: _signIn,
+                    onForgotPassword: _resetPassword,
+                    onSignIn: _submit,
                     onToggleMode: () => setState(() {
                       _createAccount = !_createAccount;
                       _formKey.currentState?.reset();
@@ -292,9 +261,9 @@ class _LoginForm extends StatelessWidget {
     required this.confirmPasswordController,
     required this.createAccount,
     required this.obscurePassword,
-    required this.rememberMe,
+    required this.busy,
     required this.onTogglePassword,
-    required this.onRememberChanged,
+    required this.onForgotPassword,
     required this.onSignIn,
     required this.onToggleMode,
   });
@@ -306,9 +275,9 @@ class _LoginForm extends StatelessWidget {
   final TextEditingController confirmPasswordController;
   final bool createAccount;
   final bool obscurePassword;
-  final bool rememberMe;
+  final bool busy;
   final VoidCallback onTogglePassword;
-  final ValueChanged<bool> onRememberChanged;
+  final VoidCallback onForgotPassword;
   final VoidCallback onSignIn;
   final VoidCallback onToggleMode;
 
@@ -320,7 +289,7 @@ class _LoginForm extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          createAccount ? 'Creer un compte' : 'Bon retour !',
+          createAccount ? 'Créer un compte' : 'Bon retour !',
           style: const TextStyle(
             color: kInk,
             fontSize: 28,
@@ -344,12 +313,10 @@ class _LoginForm extends StatelessWidget {
               hint: 'Votre nom',
               icon: Icons.person_outline_rounded,
             ),
-            validator: (value) => (value?.trim().isEmpty ?? true)
-                ? 'Le nom est obligatoire'
-                : null,
+            validator: Validators.obligatoire,
           ),
           const SizedBox(height: 14),
-          const _FormLabel('Numero de telephone'),
+          const _FormLabel('Numéro de téléphone'),
           const SizedBox(height: 8),
           TextFormField(
             controller: phoneController,
@@ -361,10 +328,7 @@ class _LoginForm extends StatelessWidget {
               hint: '8 chiffres',
               icon: Icons.phone_outlined,
             ).copyWith(counterText: ''),
-            validator: (value) =>
-                RegExp(r'^\d{8}$').hasMatch(value?.trim() ?? '')
-                ? null
-                : 'Entrez exactement 8 chiffres',
+            validator: Validators.telephone,
           ),
           const SizedBox(height: 14),
         ],
@@ -385,13 +349,7 @@ class _LoginForm extends StatelessWidget {
             hint: 'vous@exemple.com',
             icon: Icons.mail_outline_rounded,
           ),
-          validator: (value) {
-            final email = value?.trim() ?? '';
-            if (!email.contains('@') || !email.contains('.')) {
-              return 'Entrez une adresse e-mail valide';
-            }
-            return null;
-          },
+          validator: Validators.email,
         ),
         const SizedBox(height: 17),
         const Text(
@@ -422,8 +380,7 @@ class _LoginForm extends StatelessWidget {
                   ),
                 ),
               ),
-          validator: (value) =>
-              (value?.length ?? 0) < 8 ? '8 caracteres minimum' : null,
+          validator: Validators.motDePasse,
         ),
         if (createAccount) ...[
           const SizedBox(height: 14),
@@ -442,48 +399,26 @@ class _LoginForm extends StatelessWidget {
           ),
         ],
         const SizedBox(height: 9),
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final remember = Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Checkbox(
-                  value: rememberMe,
-                  onChanged: (value) => onRememberChanged(value ?? false),
-                  activeColor: kGreen,
-                ),
-                const Text(
-                  'Se souvenir de moi',
-                  style: TextStyle(color: kMuted, fontSize: 12),
-                ),
-              ],
-            );
-            final forgot = TextButton(
-              onPressed: () => showNotice(
-                context,
-                'La récupération sera reliée à Firebase Auth.',
-              ),
+        if (!createAccount)
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              onPressed: busy ? null : onForgotPassword,
               child: const Text('Mot de passe oublié ?'),
-            );
-            if (constraints.maxWidth < 500) {
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  remember,
-                  Align(alignment: Alignment.centerRight, child: forgot),
-                ],
-              );
-            }
-            return Row(children: [remember, const Spacer(), forgot]);
-          },
-        ),
+            ),
+          ),
         const SizedBox(height: 10),
         SizedBox(
           height: 50,
           child: FilledButton.icon(
-            onPressed: onSignIn,
-            icon: const Icon(Icons.login_rounded, size: 18),
-            label: Text(createAccount ? 'Creer mon compte' : 'Se connecter'),
+            onPressed: busy ? null : onSignIn,
+            icon: busy
+                ? const SizedBox.square(
+                    dimension: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.login_rounded, size: 18),
+            label: Text(createAccount ? 'Créer mon compte' : 'Se connecter'),
             style: FilledButton.styleFrom(
               backgroundColor: kGreen,
               foregroundColor: Colors.white,
@@ -496,24 +431,17 @@ class _LoginForm extends StatelessWidget {
         const SizedBox(height: 18),
         Text(
           createAccount
-              ? 'Vous avez deja un compte ?'
+              ? 'Vous avez déjà un compte ?'
               : 'Nouveau dans le club ?',
           textAlign: TextAlign.center,
           style: TextStyle(color: kMuted, fontSize: 12),
         ),
         TextButton(
-          onPressed: onToggleMode,
+          onPressed: busy ? null : onToggleMode,
           child: Text(
-            createAccount ? 'Se connecter' : 'Creer un compte membre',
+            createAccount ? 'Se connecter' : 'Créer un compte membre',
           ),
         ),
-        const SizedBox(height: 8),
-        if (!FirebaseConfig.isConfigured)
-          const Text(
-            'Mode démonstration : la connexion Firebase n’est pas encore configurée.',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: kMuted, fontSize: 10),
-          ),
       ],
     ),
   );

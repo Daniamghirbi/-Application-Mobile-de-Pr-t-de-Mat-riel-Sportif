@@ -21,27 +21,32 @@ class BrandMark extends StatelessWidget {
       ),
     );
     if (compact) return mark;
-    return Row(
-      children: [
-        mark,
-        const SizedBox(width: 10),
-        const Text(
-          'Sport',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
-            color: kInk,
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          mark,
+          const SizedBox(width: 10),
+          const Text(
+            'Sport',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+              color: kInk,
+            ),
           ),
-        ),
-        const Text(
-          'Associatif',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w500,
-            color: kGreen,
+          const Text(
+            'Associatif',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w500,
+              color: kGreen,
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
