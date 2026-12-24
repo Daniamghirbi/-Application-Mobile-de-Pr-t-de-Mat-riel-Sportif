@@ -35,6 +35,28 @@ class EmpruntService {
     return creneaux.docs.map((doc) => doc.id).toSet();
   }
 
+  /// Lance une transaction en gardant intacts nos messages d'erreur : sur le
+  /// Web, le SDK Firebase les remplace par une erreur JavaScript.
+  Future<void> _executer(
+    Future<void> Function(Transaction transaction) action,
+  ) async {
+    MetierException? refus;
+    try {
+      await _db.runTransaction((transaction) async {
+        refus = null;
+        try {
+          await action(transaction);
+        } on MetierException catch (error) {
+          refus = error;
+          rethrow;
+        }
+      });
+    } catch (_) {
+      if (refus != null) throw refus!;
+      rethrow;
+    }
+  }
+
   Future<void> reserver({
     required Materiel materiel,
     required MembreSportif membre,
@@ -52,7 +74,7 @@ class EmpruntService {
     final creneaux = [
       for (final jour in jours) fiche.collection('creneaux').doc(jour),
     ];
-    return _db.runTransaction((transaction) async {
+    return _executer((transaction) async {
       final data = (await transaction.get(fiche)).data();
       if (data == null || !Materiel.fromMap(fiche.id, data).empruntable) {
         throw const MetierException('Ce matériel n’est plus disponible.');
@@ -85,7 +107,7 @@ class EmpruntService {
   /// Fait avancer un prêt en vérifiant l'étape actuelle côté serveur.
   Future<void> changerStatut(String empruntId, StatutEmprunt nouveau) {
     final reference = _emprunts.doc(empruntId);
-    return _db.runTransaction((transaction) async {
+    return _executer((transaction) async {
       final data = (await transaction.get(reference)).data();
       if (data == null) throw const MetierException('Prêt introuvable.');
       final emprunt = Emprunt.fromMap(empruntId, data);
