@@ -92,15 +92,6 @@ class AdminDashboardPage extends StatelessWidget {
             subtitle: 'Vue d’ensemble du matériel et des activités du club.',
           ),
           const SizedBox(height: 18),
-          const _AdminOverview(),
-          const SizedBox(height: 22),
-          const SectionHeading(
-            title: 'Fiches des prêts',
-            trailing: 'Membre · matériel · dates',
-          ),
-          const SizedBox(height: 10),
-          const _AdminLoanRecords(),
-          const SizedBox(height: 22),
           const SectionHeading(
             title: 'Outils de gestion',
             trailing: 'Administration',
@@ -148,6 +139,15 @@ class AdminDashboardPage extends StatelessWidget {
             ),
             const SizedBox(height: 8),
           ],
+          const SizedBox(height: 14),
+          const _AdminOverview(),
+          const SizedBox(height: 22),
+          const SectionHeading(
+            title: 'Fiches des prêts',
+            trailing: 'Membre · matériel · dates',
+          ),
+          const SizedBox(height: 10),
+          const _AdminLoanRecords(),
         ],
       ),
     );
