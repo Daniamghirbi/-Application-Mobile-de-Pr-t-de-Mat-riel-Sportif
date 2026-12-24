@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:pretdematerielsportif/view_models/materiel_cubit.dart';
+import 'package:pretdematerielsportif/views/admin/inventory_page.dart';
 import 'package:pretdematerielsportif/view_models/auth_cubit.dart';
 import 'package:pretdematerielsportif/utils/constants.dart';
 import 'package:pretdematerielsportif/widgets/common.dart';
@@ -61,7 +63,7 @@ class AdminDashboardPage extends StatelessWidget {
       (
         Icons.inventory_2_outlined,
         'Inventaire',
-        'Ajouter, modifier, importer/exporter',
+        'Ajouter, modifier ou supprimer du matériel',
       ),
       (
         Icons.people_outline_rounded,
@@ -114,7 +116,16 @@ class AdminDashboardPage extends StatelessWidget {
               title: action.$2,
               detail: action.$3,
               onTap: () {
-                if (action.$2 == 'Maintenance') {
+                if (action.$2 == 'Inventaire') {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => BlocProvider.value(
+                        value: context.read<MaterielCubit>(),
+                        child: const InventoryPage(),
+                      ),
+                    ),
+                  );
+                } else if (action.$2 == 'Maintenance') {
                   Navigator.of(context).push(
                     MaterialPageRoute<void>(
                       builder: (_) => const MaintenanceManagementPage(),

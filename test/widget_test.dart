@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pretdematerielsportif/main.dart';
 
 import 'helpers/fake_auth_service.dart';
+import 'helpers/fake_materiel_service.dart';
 
 void main() {
   late FakeAuthService service;
@@ -13,7 +14,12 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     service = FakeAuthService();
-    await tester.pumpWidget(SportAssociatifApp(authService: service));
+    await tester.pumpWidget(
+      SportAssociatifApp(
+        authService: service,
+        materielService: FakeMaterielService(),
+      ),
+    );
   }
 
   testWidgets('sans session, l’écran de connexion s’affiche', (tester) async {

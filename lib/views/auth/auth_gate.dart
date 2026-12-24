@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:pretdematerielsportif/services/materiel_service.dart';
+import 'package:pretdematerielsportif/view_models/materiel_cubit.dart';
 import 'package:pretdematerielsportif/utils/validators.dart';
 import 'package:pretdematerielsportif/view_models/auth_cubit.dart';
 import 'package:pretdematerielsportif/views/app_shell.dart';
@@ -19,7 +21,10 @@ class AuthGate extends StatelessWidget {
     builder: (context, state) => switch (state.status) {
       AuthStatus.loading => const _Loading(),
       AuthStatus.signedOut => const LoginPage(),
-      AuthStatus.signedIn => const AppShell(),
+      AuthStatus.signedIn => BlocProvider(
+        create: (context) => MaterielCubit(context.read<MaterielService>()),
+        child: const AppShell(),
+      ),
       // Pendant une inscription, le profil arrive juste après le compte.
       AuthStatus.profileMissing =>
         state.busy ? const _Loading() : const _CompleteProfilePage(),

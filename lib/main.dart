@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:pretdematerielsportif/services/materiel_service.dart';
 import 'package:pretdematerielsportif/services/auth_service.dart';
 import 'package:pretdematerielsportif/utils/constants.dart';
 import 'package:pretdematerielsportif/utils/firebase_config.dart';
@@ -16,27 +17,38 @@ Future<void> main() async {
   }
   runApp(
     ready
-        ? SportAssociatifApp(authService: AuthService())
+        ? SportAssociatifApp(
+            authService: AuthService(),
+            materielService: MaterielService(),
+          )
         : const _FirebaseUnavailableApp(),
   );
 }
 
 class SportAssociatifApp extends StatelessWidget {
-  const SportAssociatifApp({super.key, required this.authService});
+  const SportAssociatifApp({
+    super.key,
+    required this.authService,
+    required this.materielService,
+  });
   final AuthService authService;
+  final MaterielService materielService;
 
   @override
-  Widget build(BuildContext context) => BlocProvider(
-    create: (_) => AuthCubit(authService),
-    child: MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'SportAssociatif',
-      theme: ThemeData(
-        useMaterial3: true,
-        scaffoldBackgroundColor: kCanvas,
-        colorScheme: ColorScheme.fromSeed(seedColor: kGreen),
+  Widget build(BuildContext context) => RepositoryProvider.value(
+    value: materielService,
+    child: BlocProvider(
+      create: (_) => AuthCubit(authService),
+      child: MaterialApp(
+        debugShowCheckedModeBanner: false,
+        title: 'SportAssociatif',
+        theme: ThemeData(
+          useMaterial3: true,
+          scaffoldBackgroundColor: kCanvas,
+          colorScheme: ColorScheme.fromSeed(seedColor: kGreen),
+        ),
+        home: const AuthGate(),
       ),
-      home: const AuthGate(),
     ),
   );
 }

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:pretdematerielsportif/view_models/materiel_cubit.dart';
+import 'package:pretdematerielsportif/widgets/materiel_card.dart';
 import 'package:pretdematerielsportif/utils/constants.dart';
 import 'package:pretdematerielsportif/widgets/common.dart';
 import 'package:pretdematerielsportif/views/app_shell.dart';
-import 'package:pretdematerielsportif/views/catalogue/catalogue_page.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
@@ -289,89 +291,30 @@ class _EquipmentRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const items = [
-      Equipment(
-        'Ballon de football',
-        'Football',
-        'Disponible',
-        Icons.sports_soccer_rounded,
-        Color(0xFFE6F3E8),
-        '4.8',
-      ),
-      Equipment(
-        'Raquette de tennis',
-        'Tennis',
-        'Disponible',
-        Icons.sports_tennis_rounded,
-        Color(0xFFFFF2D9),
-        '4.7',
-      ),
-      Equipment(
-        'Tapis de yoga',
-        'Fitness',
-        'Disponible',
-        Icons.self_improvement_rounded,
-        Color(0xFFE8EAFE),
-        '4.6',
-      ),
-    ];
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final columns = constraints.maxWidth > 700
-            ? 3
-            : constraints.maxWidth > 450
-            ? 2
-            : 1;
-        final width = (constraints.maxWidth - (columns - 1) * 12) / columns;
-        return Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            for (final item in items)
-              SizedBox(
-                width: width,
-                child: SurfaceCard(
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 48,
-                        height: 48,
-                        decoration: BoxDecoration(
-                          color: item.color,
-                          borderRadius: BorderRadius.circular(13),
-                        ),
-                        child: Icon(item.icon, color: kGreen, size: 25),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              item.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: kInk,
-                                fontWeight: FontWeight.w700,
-                                fontSize: 12,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            const Text(
-                              'Disponible · ★ 4.8',
-                              style: TextStyle(color: kMuted, fontSize: 10),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
+    final state = context.watch<MaterielCubit>().state;
+    if (state.loading) return const Center(child: CircularProgressIndicator());
+    if (state.nouveautes.isEmpty) {
+      return const SurfaceCard(child: Text('Aucun matériel disponible.'));
+    }
+    return Column(
+      children: [
+        for (final materiel in state.nouveautes) ...[
+          SurfaceCard(
+            child: Row(
+              children: [
+                Icon(iconeCategorie(materiel.categorie), color: kGreen),
+                const SizedBox(width: 12),
+                Expanded(child: Text(materiel.nom)),
+                Text(
+                  materiel.etat.libelle,
+                  style: const TextStyle(color: kMuted, fontSize: 12),
                 ),
-              ),
-          ],
-        );
-      },
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+        ],
+      ],
     );
   }
 }
