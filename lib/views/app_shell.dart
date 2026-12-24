@@ -21,6 +21,9 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   int _index = 0;
 
+  /// Un administrateur choisit d'abord son espace ; un membre n'a pas ce choix.
+  bool _espaceChoisi = false;
+
   void selectTab(int index) => setState(() => _index = index);
 
   static const _pages = [
@@ -43,6 +46,15 @@ class _AppShellState extends State<AppShell> {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthCubit>().state;
+    if (auth.isAdmin && !_espaceChoisi) {
+      return _ChoixEspacePage(
+        nom: auth.membre?.nom ?? '',
+        onChoisir: (index) => setState(() {
+          _index = index;
+          _espaceChoisi = true;
+        }),
+      );
+    }
     final wide = MediaQuery.sizeOf(context).width >= 850;
     return Scaffold(
       body: SafeArea(
@@ -107,6 +119,56 @@ class _AppShellState extends State<AppShell> {
             ),
     );
   }
+}
+
+/// Affiché après la connexion d'un administrateur.
+class _ChoixEspacePage extends StatelessWidget {
+  const _ChoixEspacePage({required this.nom, required this.onChoisir});
+  final String nom;
+  final ValueChanged<int> onChoisir;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: SafeArea(
+      child: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const BrandMark(),
+                const SizedBox(height: 28),
+                TitleBlock(
+                  eyebrow: 'BIENVENUE',
+                  title: 'Bonjour $nom',
+                  subtitle: 'Quel espace voulez-vous ouvrir ?',
+                ),
+                const SizedBox(height: 24),
+                FilledButton.icon(
+                  onPressed: () => onChoisir(6),
+                  icon: const Icon(Icons.admin_panel_settings_outlined),
+                  label: const Text('Espace administrateur'),
+                ),
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: () => onChoisir(0),
+                  icon: const Icon(Icons.person_outline_rounded),
+                  label: const Text('Espace membre'),
+                ),
+                const SizedBox(height: 12),
+                TextButton(
+                  onPressed: context.read<AuthCubit>().signOut,
+                  child: const Text('Se déconnecter'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 class _TopBar extends StatelessWidget {

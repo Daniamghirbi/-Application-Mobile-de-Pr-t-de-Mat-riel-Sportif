@@ -45,6 +45,8 @@ void main() {
     await tester.pump();
     service.profil.add(membreTest());
     await tester.pumpAndSettle();
+    // Un membre arrive directement dans son espace, sans choix.
+    expect(find.text('Quel espace voulez-vous ouvrir ?'), findsNothing);
     await tester.tap(find.text('TM'));
     await tester.pumpAndSettle();
     expect(find.text('Mon espace membre'), findsOneWidget);
@@ -56,6 +58,8 @@ void main() {
     service.session.add('u1');
     await tester.pump();
     service.profil.add(membreTest(role: 'admin'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Espace membre'));
     await tester.pumpAndSettle();
     for (final onglet in ['Matériel', 'Emprunts', 'Événements', 'Messages']) {
       await tester.tap(
@@ -99,6 +103,8 @@ void main() {
     await tester.pump();
     service.profil.add(membreTest(role: 'admin'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Espace membre'));
+    await tester.pumpAndSettle();
     expect(find.text('Membre'), findsOneWidget);
     await tester.tap(find.text('TM'));
     await tester.pumpAndSettle();
@@ -106,5 +112,41 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Administrateur'), findsOneWidget);
     expect(find.text('Membre'), findsNothing);
+  });
+
+  testWidgets('l’admin peut ouvrir directement son espace', (tester) async {
+    await open(tester);
+    service.session.add('u1');
+    await tester.pump();
+    service.profil.add(membreTest(role: 'admin'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Espace administrateur'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tableau de bord admin'), findsOneWidget);
+  });
+
+  testWidgets('un visiteur crée un compte et devient membre', (tester) async {
+    await open(tester);
+    service.session.add(null);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Créer un compte membre'));
+    await tester.tap(find.text('Créer un compte membre'));
+    await tester.pumpAndSettle();
+    final champs = find.byType(TextFormField);
+    for (final (i, texte) in [
+      'Visiteur Test',
+      '12345678',
+      'visiteur@example.com',
+      'motdepasse',
+      'motdepasse',
+    ].indexed) {
+      await tester.enterText(champs.at(i), texte);
+    }
+    await tester.ensureVisible(find.text('Créer mon compte'));
+    await tester.tap(find.text('Créer mon compte'));
+    await tester.pump();
+    service.profil.add(membreTest());
+    await tester.pumpAndSettle();
+    expect(find.byType(NavigationBar), findsOneWidget);
   });
 }
