@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:pretdematerielsportif/services/maintenance_service.dart';
@@ -77,6 +78,13 @@ class SportAssociatifApp extends StatelessWidget {
           useMaterial3: true,
           scaffoldBackgroundColor: kCanvas,
           colorScheme: ColorScheme.fromSeed(seedColor: kGreen),
+        ),
+        // Heure et batterie en foncé : nos écrans ont un fond clair.
+        builder: (_, page) => AnnotatedRegion<SystemUiOverlayStyle>(
+          value: SystemUiOverlayStyle.dark.copyWith(
+            statusBarColor: Colors.transparent,
+          ),
+          child: page!,
         ),
         home: const AuthGate(),
       ),
