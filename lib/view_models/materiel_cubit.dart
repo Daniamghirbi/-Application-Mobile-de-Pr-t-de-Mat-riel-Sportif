@@ -52,6 +52,15 @@ class MaterielState {
     }).toList();
   }
 
+  /// Les plus empruntés du club.
+  List<Materiel> get populaires {
+    final liste = items
+        .where((m) => m.empruntable && m.nbEmprunts > 0)
+        .toList();
+    liste.sort((a, b) => b.nbEmprunts.compareTo(a.nbEmprunts));
+    return liste.take(3).toList();
+  }
+
   List<Materiel> get nouveautes {
     final liste = items.where((m) => m.empruntable).toList();
     final ancien = DateTime(2000);
@@ -64,11 +73,14 @@ class MaterielState {
 
 /// Inventaire du club et critères de recherche du catalogue.
 class MaterielCubit extends Cubit<MaterielState> {
-  MaterielCubit(this._service) : super(const MaterielState()) {
-    _subscription = _service.watchAll().listen(
-      (items) => _update(items: items),
-      onError: (Object error) => _update(error: error),
-    );
+  /// Un [visiteur] ne voit que le matériel proposé au prêt.
+  MaterielCubit(this._service, {bool visiteur = false})
+    : super(const MaterielState()) {
+    _subscription =
+        (visiteur ? _service.watchDisponibles() : _service.watchAll()).listen(
+          (items) => _update(items: items),
+          onError: (Object error) => _update(error: error),
+        );
   }
 
   final MaterielService _service;
@@ -92,6 +104,16 @@ class MaterielCubit extends Cubit<MaterielState> {
 
   /// Les erreurs sont transmises à la vue, qui affiche le message.
   Future<void> enregistrer(Materiel materiel) => _service.save(materiel);
+
+  Future<void> signalerDefaut(
+    Materiel materiel, {
+    required String membreId,
+    required String description,
+  }) => _service.signalerDefaut(
+    materiel: materiel,
+    membreId: membreId,
+    description: description,
+  );
 
   Future<void> supprimer(String id) => _service.delete(id);
 

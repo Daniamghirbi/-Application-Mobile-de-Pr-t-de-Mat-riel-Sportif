@@ -69,6 +69,14 @@ class EmpruntCubit extends Cubit<EmpruntState> {
   Future<void> changerStatut(Emprunt emprunt, StatutEmprunt statut) =>
       _service.changerStatut(emprunt.id, statut);
 
+  Future<void> demanderProlongation(Emprunt emprunt, DateTime retour) =>
+      _service.demanderProlongation(emprunt.id, retour);
+
+  Future<void> repondreProlongation(
+    Emprunt emprunt, {
+    required bool accepter,
+  }) => _service.repondreProlongation(emprunt.id, accepter: accepter);
+
   @override
   Future<void> close() async {
     await _subscription.cancel();

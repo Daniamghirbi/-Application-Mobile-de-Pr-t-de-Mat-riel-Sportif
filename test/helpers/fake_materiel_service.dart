@@ -16,6 +16,19 @@ class FakeMaterielService implements MaterielService {
     yield* _changes.stream.map((_) => [..._items]);
   }
 
+  final defauts = <(String, String, String)>[];
+
+  @override
+  Stream<List<Materiel>> watchDisponibles() =>
+      watchAll().map((items) => items.where((m) => m.disponible).toList());
+
+  @override
+  Future<void> signalerDefaut({
+    required Materiel materiel,
+    required String membreId,
+    required String description,
+  }) async => defauts.add((materiel.id, membreId, description));
+
   @override
   Future<void> save(Materiel materiel) async {
     _items.removeWhere((m) => m.id == materiel.id);

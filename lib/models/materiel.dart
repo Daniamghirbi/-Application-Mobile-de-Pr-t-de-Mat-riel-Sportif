@@ -31,6 +31,7 @@ class Materiel {
     this.etat = EtatMateriel.bon,
     this.disponible = true,
     this.dateAjout,
+    this.nbEmprunts = 0,
   });
 
   final String id;
@@ -43,6 +44,9 @@ class Materiel {
   /// L'administrateur autorise le prêt de cet objet.
   final bool disponible;
   final DateTime? dateAjout;
+
+  /// Nombre de remises à un membre, tenu à jour par les prêts.
+  final int nbEmprunts;
 
   bool get empruntable => disponible && etat != EtatMateriel.horsService;
 
@@ -69,6 +73,7 @@ class Materiel {
       ),
       disponible: data['disponible'] as bool? ?? true,
       dateAjout: date is Timestamp ? date.toDate() : null,
+      nbEmprunts: (data['nbEmprunts'] as num?)?.toInt() ?? 0,
     );
   }
 }

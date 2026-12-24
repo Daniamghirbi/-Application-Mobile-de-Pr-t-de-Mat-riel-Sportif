@@ -30,6 +30,19 @@ class FakeEmpruntService implements EmpruntService {
     required DateTime fin,
   }) async {}
 
+  final prolongations = <(String, DateTime)>[];
+  final reponses = <(String, bool)>[];
+
+  @override
+  Future<void> demanderProlongation(String empruntId, DateTime retour) async =>
+      prolongations.add((empruntId, retour));
+
+  @override
+  Future<void> repondreProlongation(
+    String empruntId, {
+    required bool accepter,
+  }) async => reponses.add((empruntId, accepter));
+
   @override
   Future<void> changerStatut(String empruntId, StatutEmprunt nouveau) async {
     if (error != null) throw error!;

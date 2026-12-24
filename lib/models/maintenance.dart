@@ -11,7 +11,11 @@ class Maintenance {
     this.dateFin,
     this.statut = 'en cours',
     this.cout,
+    this.signalePar,
   });
+
+  /// Défaut signalé par un membre, pas encore pris en charge.
+  static const statutSignale = 'signalé';
 
   final String id;
   final String materielId;
@@ -22,6 +26,11 @@ class Maintenance {
   final String statut;
   final double? cout;
 
+  /// Uid du membre qui a signalé le défaut.
+  final String? signalePar;
+
+  bool get aTraiter => statut == statutSignale;
+
   Map<String, dynamic> toMap() => {
     'materielId': materielId,
     'materielNom': materielNom,
@@ -30,6 +39,7 @@ class Maintenance {
     'dateFin': dateFin == null ? null : Timestamp.fromDate(dateFin!),
     'statut': statut,
     'cout': cout,
+    if (signalePar != null) 'signalePar': signalePar,
   };
 
   factory Maintenance.fromMap(String id, Map<String, dynamic> data) =>
@@ -42,6 +52,7 @@ class Maintenance {
         dateFin: _asDate(data['dateFin']),
         statut: data['statut'] as String? ?? 'en cours',
         cout: (data['cout'] as num?)?.toDouble(),
+        signalePar: data['signalePar'] as String?,
       );
 
   static DateTime? _asDate(Object? value) {

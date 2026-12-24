@@ -37,9 +37,11 @@ class Emprunt {
     this.jours = const [],
     this.dateRetourEffective,
     this.statut = StatutEmprunt.enAttente,
+    this.prolongationDemandee,
   });
 
   static const dureeMaxJours = 14;
+  static const prolongationMaxJours = 7;
 
   final String id;
   final String membreId;
@@ -54,6 +56,18 @@ class Emprunt {
   final List<String> jours;
   final DateTime? dateRetourEffective;
   final StatutEmprunt statut;
+
+  /// Nouvelle date de retour souhaitée, en attente de l'administrateur.
+  final DateTime? prolongationDemandee;
+
+  bool get _actif =>
+      statut == StatutEmprunt.approuve || statut == StatutEmprunt.emprunte;
+
+  /// Les anciens prêts n'ont pas de jours verrouillés : rien à prolonger.
+  bool get prolongeable =>
+      _actif && jours.isNotEmpty && prolongationDemandee == null;
+
+  bool get prolongationATraiter => _actif && prolongationDemandee != null;
 
   /// En retard à partir du lendemain de la date de retour prévue.
   bool enRetard(DateTime maintenant) =>
@@ -92,6 +106,7 @@ class Emprunt {
     dateRetourPrevue: _asDate(data['dateRetourPrevue']) ?? DateTime.now(),
     jours: List<String>.from(data['jours'] as List? ?? const []),
     dateRetourEffective: _asDate(data['dateRetourEffective']),
+    prolongationDemandee: _asDate(data['prolongationDemandee']),
     statut: StatutEmprunt.values.firstWhere(
       (s) => s.libelle == data['statut'],
       orElse: () => StatutEmprunt.enAttente,

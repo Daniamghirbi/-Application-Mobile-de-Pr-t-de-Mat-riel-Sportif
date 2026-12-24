@@ -137,6 +137,8 @@ class EmpruntService {
             'empruntActifId': nouveau == StatutEmprunt.emprunte
                 ? empruntId
                 : FieldValue.delete(),
+            if (nouveau == StatutEmprunt.emprunte)
+              'nbEmprunts': FieldValue.increment(1),
           });
         }
       }
@@ -150,6 +152,57 @@ class EmpruntService {
         for (final jour in emprunt.jours) {
           transaction.delete(fiche.collection('creneaux').doc(jour));
         }
+      }
+    });
+  }
+
+  Future<void> demanderProlongation(String empruntId, DateTime retour) =>
+      _emprunts.doc(empruntId).update({
+        'prolongationDemandee': Timestamp.fromDate(retour),
+      });
+
+  /// Accepte (en verrouillant les jours ajoutés) ou refuse une prolongation.
+  Future<void> repondreProlongation(
+    String empruntId, {
+    required bool accepter,
+  }) {
+    final reference = _emprunts.doc(empruntId);
+    return _executer((transaction) async {
+      final data = (await transaction.get(reference)).data();
+      if (data == null) throw const MetierException('Prêt introuvable.');
+      final emprunt = Emprunt.fromMap(empruntId, data);
+      if (!emprunt.prolongationATraiter) {
+        throw const MetierException('Cette demande a déjà été traitée.');
+      }
+      if (!accepter) {
+        transaction.update(reference, {
+          'prolongationDemandee': FieldValue.delete(),
+        });
+        return;
+      }
+      final ancien = emprunt.dateRetourPrevue;
+      final ajoutes = joursEntre(
+        DateTime(ancien.year, ancien.month, ancien.day + 1),
+        emprunt.prolongationDemandee!,
+      );
+      final creneaux = [
+        for (final jour in ajoutes)
+          _materiel(emprunt.materielId).collection('creneaux').doc(jour),
+      ];
+      for (final creneau in creneaux) {
+        if ((await transaction.get(creneau)).exists) {
+          throw const MetierException(
+            'Ce matériel est déjà réservé pendant la prolongation.',
+          );
+        }
+      }
+      transaction.update(reference, {
+        'dateRetourPrevue': Timestamp.fromDate(emprunt.prolongationDemandee!),
+        'jours': [...emprunt.jours, ...ajoutes],
+        'prolongationDemandee': FieldValue.delete(),
+      });
+      for (final creneau in creneaux) {
+        transaction.set(creneau, {'empruntId': empruntId});
       }
     });
   }

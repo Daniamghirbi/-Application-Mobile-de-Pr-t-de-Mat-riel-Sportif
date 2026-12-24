@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:pretdematerielsportif/models/emprunt.dart';
+import 'package:pretdematerielsportif/models/maintenance.dart';
 import 'package:pretdematerielsportif/utils/helpers.dart';
 import 'package:pretdematerielsportif/models/materiel.dart';
 
@@ -20,6 +21,36 @@ class MaterielService {
         (snapshot) => [
           for (final doc in snapshot.docs) Materiel.fromMap(doc.id, doc.data()),
         ],
+      );
+
+  /// Matériel proposé au prêt, lisible sans compte. Le tri se fait ici pour
+  /// éviter un index composé dans Firestore.
+  Stream<List<Materiel>> watchDisponibles() => _collection
+      .where('disponible', isEqualTo: true)
+      .snapshots()
+      .map(
+        (snapshot) => [
+          for (final doc in snapshot.docs) Materiel.fromMap(doc.id, doc.data()),
+        ]..sort((a, b) => a.nom.toLowerCase().compareTo(b.nom.toLowerCase())),
+      );
+
+  /// Transmet un défaut à l'administrateur, dans le suivi de maintenance.
+  Future<void> signalerDefaut({
+    required Materiel materiel,
+    required String membreId,
+    required String description,
+  }) => _db
+      .collection('maintenance')
+      .add(
+        Maintenance(
+          id: '',
+          materielId: materiel.id,
+          materielNom: materiel.nom,
+          description: description,
+          dateDebut: DateTime.now(),
+          statut: Maintenance.statutSignale,
+          signalePar: membreId,
+        ).toMap(),
       );
 
   /// Crée la fiche si son id est vide, sinon la met à jour.
