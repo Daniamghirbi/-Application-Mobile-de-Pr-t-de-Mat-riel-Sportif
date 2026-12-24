@@ -75,6 +75,20 @@ class AuthCubit extends Cubit<AuthState> {
   Future<void> createProfile({required String name, required String phone}) =>
       _run(() => _service.createProfile(name: name, phone: phone));
 
+  Future<void> updateProfile({
+    required String nom,
+    required String telephone,
+    required NiveauSportif niveau,
+    required List<String> sports,
+  }) => _run(
+    () => _service.updateProfile(
+      nom: nom,
+      telephone: telephone,
+      niveau: niveau,
+      sports: sports,
+    ),
+  );
+
   Future<void> resetPassword(String email) => _run(
     () => _service.resetPassword(email),
     success: 'Si ce compte existe, un e-mail de réinitialisation est envoyé.',

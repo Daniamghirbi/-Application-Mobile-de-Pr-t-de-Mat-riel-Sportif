@@ -47,6 +47,14 @@ class FakeAuthService implements AuthService {
   }) async => profil.add(membreTest());
 
   @override
+  Future<void> updateProfile({
+    required String nom,
+    required String telephone,
+    required NiveauSportif niveau,
+    required List<String> sports,
+  }) async {}
+
+  @override
   Future<void> resetPassword(String email) async => resetEmail = email;
 
   @override

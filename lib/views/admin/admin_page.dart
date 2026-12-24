@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:pretdematerielsportif/models/membre_sportif.dart';
+import 'package:pretdematerielsportif/view_models/liste_cubit.dart';
+import 'package:pretdematerielsportif/view_models/membre_cubit.dart';
+import 'package:pretdematerielsportif/views/admin/members_page.dart';
 import 'package:pretdematerielsportif/view_models/emprunt_cubit.dart';
 import 'package:pretdematerielsportif/widgets/emprunt_item.dart';
 import 'package:pretdematerielsportif/view_models/materiel_cubit.dart';
@@ -8,7 +11,6 @@ import 'package:pretdematerielsportif/views/admin/inventory_page.dart';
 import 'package:pretdematerielsportif/view_models/auth_cubit.dart';
 import 'package:pretdematerielsportif/utils/constants.dart';
 import 'package:pretdematerielsportif/widgets/common.dart';
-import 'package:pretdematerielsportif/services/firestore_service.dart';
 import 'package:pretdematerielsportif/models/emprunt.dart';
 import 'package:pretdematerielsportif/views/app_shell.dart';
 import 'package:pretdematerielsportif/views/admin/maintenance_page.dart';
@@ -69,18 +71,14 @@ class AdminDashboardPage extends StatelessWidget {
       (
         Icons.people_outline_rounded,
         'Membres',
-        'Valider les inscriptions et gérer les accès',
+        'Activer ou suspendre les comptes',
       ),
       (
         Icons.build_outlined,
         'Maintenance',
         'Suivre les réparations et l’état du matériel',
       ),
-      (
-        Icons.rate_review_outlined,
-        'Contenu',
-        'Modérer les avis et les messages',
-      ),
+      (Icons.rate_review_outlined, 'Messages', 'Modérer la messagerie du club'),
     ];
     return PageFrame(
       child: ListView(
@@ -127,19 +125,22 @@ class AdminDashboardPage extends StatelessWidget {
                       builder: (_) => const MaintenanceManagementPage(),
                     ),
                   );
+                } else if (action.$2 == 'Membres') {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => BlocProvider.value(
+                        value: context.read<MembreCubit>(),
+                        child: const MembersPage(),
+                      ),
+                    ),
+                  );
                 } else {
-                  showNotice(context, '${action.$2} · action de démonstration');
+                  openTab(context, 4);
                 }
               },
             ),
             const SizedBox(height: 8),
           ],
-          OutlinedButton.icon(
-            onPressed: () =>
-                showNotice(context, 'Rapport d’utilisation (démo)'),
-            icon: const Icon(Icons.download_outlined),
-            label: const Text('Générer le rapport d’utilisation'),
-          ),
         ],
       ),
     );
@@ -172,24 +173,17 @@ class _AdminOverview extends StatelessWidget {
           .where((loan) => loan.enRetard(DateTime.now()))
           .toList();
 
-      return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-        stream: FirestoreService.watchMembers(),
-        builder: (context, memberSnapshot) {
-          if (memberSnapshot.hasError) {
+      return BlocBuilder<MembreCubit, ListeState<MembreSportif>>(
+        builder: (context, membres) {
+          if (membres.error != null) {
             return SurfaceCard(
-              child: Text(
-                'Erreur de lecture des membres : ${memberSnapshot.error}',
-              ),
+              child: Text(AuthCubit.messageFor(membres.error!)),
             );
           }
-          if (!memberSnapshot.hasData) {
+          if (membres.loading) {
             return const Center(child: CircularProgressIndicator());
           }
-
-          final activeMembers = memberSnapshot.data!.docs.where((document) {
-            return (document.data()['statut'] as String? ?? '').toLowerCase() ==
-                'actif';
-          }).length;
+          final activeMembers = membres.items.where((m) => m.estActif).length;
 
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -319,19 +313,21 @@ class _AdminMetric extends StatelessWidget {
           child: Icon(icon, color: kGreen),
         ),
         const SizedBox(width: 12),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              value,
-              style: const TextStyle(
-                color: kInk,
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                value,
+                style: const TextStyle(
+                  color: kInk,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
-            ),
-            Text(label, style: const TextStyle(color: kMuted, fontSize: 11)),
-          ],
+              Text(label, style: const TextStyle(color: kMuted, fontSize: 11)),
+            ],
+          ),
         ),
       ],
     ),

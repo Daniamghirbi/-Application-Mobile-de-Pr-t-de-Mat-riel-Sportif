@@ -1,0 +1,4 @@
+# Dossier Node : aucun code Dart a analyser ici.
+analyzer:
+  exclude:
+    - "**"

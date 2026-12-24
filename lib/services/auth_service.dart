@@ -58,6 +58,18 @@ class AuthService {
     });
   }
 
+  Future<void> updateProfile({
+    required String nom,
+    required String telephone,
+    required NiveauSportif niveau,
+    required List<String> sports,
+  }) => _db.collection('membres').doc(_auth.currentUser!.uid).update({
+    'nom': nom,
+    'telephone': telephone,
+    'niveauSportif': niveau.name,
+    'sportsPratiques': sports,
+  });
+
   Future<void> resetPassword(String email) =>
       _auth.sendPasswordResetEmail(email: email.trim());
 

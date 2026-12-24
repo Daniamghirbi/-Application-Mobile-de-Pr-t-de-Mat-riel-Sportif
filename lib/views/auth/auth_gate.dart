@@ -1,5 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:pretdematerielsportif/services/message_service.dart';
+import 'package:pretdematerielsportif/view_models/message_cubit.dart';
+import 'package:pretdematerielsportif/services/membre_service.dart';
+import 'package:pretdematerielsportif/view_models/membre_cubit.dart';
+import 'package:pretdematerielsportif/services/evenement_service.dart';
+import 'package:pretdematerielsportif/view_models/evenement_cubit.dart';
 import 'package:pretdematerielsportif/services/emprunt_service.dart';
 import 'package:pretdematerielsportif/view_models/emprunt_cubit.dart';
 import 'package:pretdematerielsportif/services/materiel_service.dart';
@@ -29,6 +35,16 @@ class AuthGate extends StatelessWidget {
         // Recrée les flux si le compte ou son rôle change.
         key: ValueKey((state.membre!.uid, state.isAdmin)),
         providers: [
+          BlocProvider(
+            create: (context) => MessageCubit(context.read<MessageService>()),
+          ),
+          BlocProvider(
+            create: (context) => MembreCubit(context.read<MembreService>()),
+          ),
+          BlocProvider(
+            create: (context) =>
+                EvenementCubit(context.read<EvenementService>()),
+          ),
           BlocProvider(
             create: (context) => MaterielCubit(context.read<MaterielService>()),
           ),

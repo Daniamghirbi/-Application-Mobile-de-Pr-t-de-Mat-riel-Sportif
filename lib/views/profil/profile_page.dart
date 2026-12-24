@@ -1,74 +1,84 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:pretdematerielsportif/models/materiel.dart';
+import 'package:pretdematerielsportif/models/membre_sportif.dart';
 import 'package:pretdematerielsportif/utils/constants.dart';
+import 'package:pretdematerielsportif/utils/helpers.dart';
+import 'package:pretdematerielsportif/utils/validators.dart';
+import 'package:pretdematerielsportif/view_models/auth_cubit.dart';
+import 'package:pretdematerielsportif/view_models/emprunt_cubit.dart';
+import 'package:pretdematerielsportif/view_models/materiel_cubit.dart';
 import 'package:pretdematerielsportif/widgets/common.dart';
+import 'package:pretdematerielsportif/widgets/emprunt_item.dart';
 
-class MemberProfilePage extends StatefulWidget {
+class MemberProfilePage extends StatelessWidget {
   const MemberProfilePage({super.key});
 
-  @override
-  State<MemberProfilePage> createState() => _MemberProfilePageState();
-}
-
-class _MemberProfilePageState extends State<MemberProfilePage> {
-  final _sports = <String>{'Football', 'Tennis'};
-  final _favorites = <String>{'Ballon de basket', 'Tapis de yoga'};
+  Future<void> _modifier(BuildContext context, MembreSportif membre) async {
+    final cubit = context.read<AuthCubit>();
+    final saisie =
+        await showDialog<
+          ({String nom, String telephone, NiveauSportif niveau})
+        >(
+          context: context,
+          builder: (_) => _ProfileDialog(membre: membre),
+        );
+    if (saisie == null) return;
+    await cubit.updateProfile(
+      nom: saisie.nom,
+      telephone: saisie.telephone,
+      niveau: saisie.niveau,
+      sports: membre.sportsPratiques,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
+    final auth = context.watch<AuthCubit>().state;
+    final membre = auth.membre;
+    if (membre == null) return const SizedBox.shrink();
+    final historique = context.watch<EmpruntCubit>().state.historique;
+    final recommandes = context
+        .watch<MaterielCubit>()
+        .state
+        .items
+        .where(
+          (m) => m.empruntable && membre.sportsPratiques.contains(m.categorie),
+        )
+        .take(3);
     return PageFrame(
       child: ListView(
-        padding: const EdgeInsets.all(28),
+        padding: const EdgeInsets.all(20),
         children: [
           const TitleBlock(
             eyebrow: 'VOTRE COMPTE',
             title: 'Mon espace membre',
-            subtitle: 'Profil, préférences sportives et historique personnel.',
+            subtitle: 'Profil, préférences sportives et historique.',
           ),
           const SizedBox(height: 18),
           SurfaceCard(
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const CircleAvatar(
-                  radius: 29,
-                  backgroundColor: Color(0xFFE6F3E8),
-                  child: Text(
-                    'MS',
-                    style: TextStyle(
-                      color: kGreen,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 17,
-                    ),
+                Text(
+                  membre.nom,
+                  style: const TextStyle(
+                    color: kInk,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
-                const SizedBox(width: 14),
-                const Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Membre du club',
-                        style: TextStyle(
-                          color: kInk,
-                          fontSize: 17,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      SizedBox(height: 4),
-                      Text(
-                        'membre@club.fr',
-                        style: TextStyle(color: kMuted, fontSize: 12),
-                      ),
-                      SizedBox(height: 4),
-                      Text(
-                        'Membre depuis septembre 2024 · Niveau intermédiaire',
-                        style: TextStyle(color: kMuted, fontSize: 11),
-                      ),
-                    ],
-                  ),
+                const SizedBox(height: 4),
+                Text(
+                  '${membre.email}\n${membre.telephone}\n'
+                  'Membre depuis le ${formatDate(membre.dateAdhesion)}\n'
+                  'Niveau ${membre.niveauSportif.libelle.toLowerCase()} · compte ${membre.statut.valeur}',
+                  style: const TextStyle(color: kMuted, fontSize: 12),
                 ),
-                OutlinedButton.icon(
-                  onPressed: () =>
-                      showNotice(context, 'Modification du profil (démo)'),
+                TextButton.icon(
+                  onPressed: auth.busy
+                      ? null
+                      : () => _modifier(context, membre),
                   icon: const Icon(Icons.edit_outlined, size: 16),
                   label: const Text('Modifier'),
                 ),
@@ -76,193 +86,128 @@ class _MemberProfilePageState extends State<MemberProfilePage> {
             ),
           ),
           const SizedBox(height: 20),
-          const SectionHeading(title: 'Mes sports', trailing: 'Préférences'),
+          const SectionHeading(title: 'Mes sports', trailing: ''),
           const SizedBox(height: 10),
           Wrap(
             spacing: 8,
             children: [
-              for (final sport in [
-                'Football',
-                'Tennis',
-                'Basketball',
-                'Fitness',
-                'Volleyball',
-              ])
+              for (final sport in categoriesMateriel.where((c) => c != 'Autre'))
                 FilterChip(
                   label: Text(sport),
-                  selected: _sports.contains(sport),
-                  showCheckmark: false,
-                  selectedColor: const Color(0xFFDDEFE2),
-                  onSelected: (selected) => setState(() {
-                    if (selected) {
-                      _sports.add(sport);
-                    } else {
-                      _sports.remove(sport);
-                    }
-                  }),
-                ),
-            ],
-          ),
-          const SizedBox(height: 20),
-          const SectionHeading(
-            title: 'Historique des emprunts',
-            trailing: '3 derniers',
-          ),
-          const SizedBox(height: 10),
-          const _HistoryTile(
-            icon: Icons.sports_soccer_rounded,
-            item: 'Ballon de football',
-            date: 'Retour effectué · 12 octobre 2026',
-            status: 'Rendu',
-          ),
-          const SizedBox(height: 8),
-          const _HistoryTile(
-            icon: Icons.sports_tennis_rounded,
-            item: 'Raquette de tennis',
-            date: 'Retour effectué · 28 septembre 2026',
-            status: 'Rendu',
-          ),
-          const SizedBox(height: 8),
-          const _HistoryTile(
-            icon: Icons.sports_basketball_rounded,
-            item: 'Ballon de basket',
-            date: 'Emprunté · 15 octobre 2026',
-            status: 'En cours',
-          ),
-          const SizedBox(height: 20),
-          const SectionHeading(
-            title: 'Ma liste de souhaits',
-            trailing: 'Enregistrés',
-          ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: [
-              for (final favorite in _favorites)
-                Chip(
-                  avatar: const Icon(
-                    Icons.bookmark_rounded,
-                    color: kGreen,
-                    size: 17,
-                  ),
-                  label: Text(favorite),
-                  deleteIcon: const Icon(Icons.close, size: 16),
-                  onDeleted: () => setState(() => _favorites.remove(favorite)),
-                ),
-              ActionChip(
-                avatar: const Icon(Icons.add, size: 17),
-                label: const Text('Ajouter un équipement'),
-                onPressed: () => showNotice(
-                  context,
-                  'Ajoutez un équipement depuis le catalogue.',
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 20),
-          SurfaceCard(
-            child: Row(
-              children: [
-                const Icon(
-                  Icons.auto_awesome_rounded,
-                  color: Color(0xFFB87927),
-                ),
-                const SizedBox(width: 12),
-                const Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Recommandé pour vous',
-                        style: TextStyle(
-                          color: kInk,
-                          fontWeight: FontWeight.w700,
+                  selected: membre.sportsPratiques.contains(sport),
+                  onSelected: auth.busy
+                      ? null
+                      : (ajoute) => context.read<AuthCubit>().updateProfile(
+                          nom: membre.nom,
+                          telephone: membre.telephone,
+                          niveau: membre.niveauSportif,
+                          sports: [
+                            ...membre.sportsPratiques.where((s) => s != sport),
+                            if (ajoute) sport,
+                          ],
                         ),
-                      ),
-                      SizedBox(height: 4),
-                      Text(
-                        'Des accessoires de football selon vos sports favoris.',
-                        style: TextStyle(color: kMuted, fontSize: 12),
-                      ),
-                    ],
-                  ),
                 ),
-                TextButton(
-                  onPressed: () => showNotice(
-                    context,
-                    'Recommandations basées sur vos préférences (démo)',
-                  ),
-                  child: const Text('Voir'),
-                ),
-              ],
-            ),
+            ],
           ),
-          const SizedBox(height: 12),
-          OutlinedButton.icon(
-            onPressed: () => showNotice(
-              context,
-              'Signalement transmis au responsable (démo)',
+          const SizedBox(height: 20),
+          const SectionHeading(title: 'Recommandé pour vous', trailing: ''),
+          const SizedBox(height: 10),
+          if (recommandes.isEmpty)
+            const SurfaceCard(
+              child: Text('Aucun matériel disponible pour vos sports.'),
             ),
-            icon: const Icon(Icons.report_problem_outlined),
-            label: const Text('Signaler un matériel défectueux'),
+          for (final materiel in recommandes) ...[
+            SurfaceCard(child: Text('${materiel.nom} · ${materiel.categorie}')),
+            const SizedBox(height: 8),
+          ],
+          const SizedBox(height: 20),
+          SectionHeading(
+            title: 'Historique',
+            trailing: '${historique.length} prêt(s)',
           ),
+          const SizedBox(height: 10),
+          if (historique.isEmpty)
+            const SurfaceCard(child: Text('Aucun prêt terminé.')),
+          for (final emprunt in historique) ...[
+            EmpruntItem(key: ValueKey(emprunt.id), emprunt: emprunt),
+            const SizedBox(height: 8),
+          ],
         ],
       ),
     );
   }
 }
 
-class _HistoryTile extends StatelessWidget {
-  const _HistoryTile({
-    required this.icon,
-    required this.item,
-    required this.date,
-    required this.status,
-  });
-  final IconData icon;
-  final String item, date, status;
+class _ProfileDialog extends StatefulWidget {
+  const _ProfileDialog({required this.membre});
+  final MembreSportif membre;
 
   @override
-  Widget build(BuildContext context) => SurfaceCard(
-    child: Row(
-      children: [
-        Container(
-          width: 38,
-          height: 38,
-          decoration: BoxDecoration(
-            color: const Color(0xFFE8F3EB),
-            borderRadius: BorderRadius.circular(11),
-          ),
-          child: Icon(icon, color: kGreen, size: 20),
+  State<_ProfileDialog> createState() => _ProfileDialogState();
+}
+
+class _ProfileDialogState extends State<_ProfileDialog> {
+  final _formKey = GlobalKey<FormState>();
+  late final _nom = TextEditingController(text: widget.membre.nom);
+  late final _telephone = TextEditingController(text: widget.membre.telephone);
+  late NiveauSportif _niveau = widget.membre.niveauSportif;
+
+  @override
+  void dispose() {
+    _nom.dispose();
+    _telephone.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Modifier le profil'),
+    content: Form(
+      key: _formKey,
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextFormField(
+              controller: _nom,
+              decoration: const InputDecoration(labelText: 'Nom complet'),
+              validator: Validators.obligatoire,
+            ),
+            TextFormField(
+              controller: _telephone,
+              keyboardType: TextInputType.phone,
+              decoration: const InputDecoration(labelText: 'Téléphone'),
+              validator: Validators.telephone,
+            ),
+            DropdownButtonFormField<NiveauSportif>(
+              initialValue: _niveau,
+              decoration: const InputDecoration(labelText: 'Niveau'),
+              items: [
+                for (final n in NiveauSportif.values)
+                  DropdownMenuItem(value: n, child: Text(n.libelle)),
+              ],
+              onChanged: (value) => _niveau = value!,
+            ),
+          ],
         ),
-        const SizedBox(width: 11),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                item,
-                style: const TextStyle(
-                  color: kInk,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 13,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(date, style: const TextStyle(color: kMuted, fontSize: 11)),
-            ],
-          ),
-        ),
-        Text(
-          status,
-          style: const TextStyle(
-            color: kGreen,
-            fontWeight: FontWeight.w700,
-            fontSize: 11,
-          ),
-        ),
-      ],
+      ),
     ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Annuler'),
+      ),
+      FilledButton(
+        onPressed: () {
+          if (!_formKey.currentState!.validate()) return;
+          Navigator.pop(context, (
+            nom: _nom.text.trim(),
+            telephone: _telephone.text.trim(),
+            niveau: _niveau,
+          ));
+        },
+        child: const Text('Enregistrer'),
+      ),
+    ],
   );
 }

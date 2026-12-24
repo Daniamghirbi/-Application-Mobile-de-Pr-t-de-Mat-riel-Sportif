@@ -4,10 +4,12 @@ import 'package:pretdematerielsportif/main.dart';
 
 import 'helpers/fake_auth_service.dart';
 import 'helpers/fake_emprunt_service.dart';
+import 'helpers/fake_club_services.dart';
 import 'helpers/fake_materiel_service.dart';
 
 void main() {
   late FakeAuthService service;
+  late FakeMessageService messages;
 
   Future<void> open(WidgetTester tester) async {
     // Taille d'un petit téléphone Android.
@@ -15,11 +17,15 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     service = FakeAuthService();
+    messages = FakeMessageService();
     await tester.pumpWidget(
       SportAssociatifApp(
         authService: service,
         materielService: FakeMaterielService(),
         empruntService: FakeEmpruntService(),
+        messageService: messages,
+        membreService: FakeMembreService(),
+        evenementService: FakeEvenementService(),
       ),
     );
   }
@@ -42,5 +48,37 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Mon espace membre'), findsOneWidget);
     expect(find.text('Espace administrateur'), findsNothing);
+  });
+
+  testWidgets('chaque écran s’ouvre et un message part', (tester) async {
+    await open(tester);
+    service.session.add('u1');
+    await tester.pump();
+    service.profil.add(membreTest(role: 'admin'));
+    await tester.pumpAndSettle();
+    for (final onglet in ['Matériel', 'Emprunts', 'Événements', 'Messages']) {
+      await tester.tap(
+        find.descendant(
+          of: find.byType(NavigationBar),
+          matching: find.text(onglet),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+    await tester.enterText(find.byType(TextField), '  Bonjour  ');
+    await tester.tap(find.byTooltip('Envoyer'));
+    await tester.pumpAndSettle();
+    expect(messages.envoyes, ['Bonjour']);
+
+    for (final (menu, titre) in [
+      ('Mon espace membre', 'Mes sports'),
+      ('Espace administrateur', 'Tableau de bord admin'),
+    ]) {
+      await tester.tap(find.text('TM'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(menu));
+      await tester.pumpAndSettle();
+      expect(find.text(titre), findsOneWidget);
+    }
   });
 }

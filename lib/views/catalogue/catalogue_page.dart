@@ -14,6 +14,7 @@ class CataloguePage extends StatelessWidget {
 
   Future<void> _reserver(BuildContext context, Materiel materiel) async {
     final cubit = context.read<EmpruntCubit>();
+    final membre = context.read<AuthCubit>().state.membre!;
     try {
       final reserves = await cubit.joursReserves(materiel.id);
       if (!context.mounted) return;
@@ -27,7 +28,7 @@ class CataloguePage extends StatelessWidget {
             !reserves.contains(jourId(jour)),
       );
       if (periode == null) return;
-      await cubit.reserver(materiel, periode.start, periode.end);
+      await cubit.reserver(materiel, membre, periode.start, periode.end);
       if (context.mounted) showNotice(context, 'Demande de prêt enregistrée.');
     } catch (error) {
       if (context.mounted) showNotice(context, AuthCubit.messageFor(error));

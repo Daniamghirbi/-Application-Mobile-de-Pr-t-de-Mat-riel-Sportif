@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:pretdematerielsportif/view_models/evenement_cubit.dart';
+import 'package:pretdematerielsportif/view_models/liste_cubit.dart';
 import 'package:pretdematerielsportif/view_models/auth_cubit.dart';
 import 'package:pretdematerielsportif/utils/constants.dart';
 import 'package:pretdematerielsportif/widgets/common.dart';
-import 'package:pretdematerielsportif/services/firestore_service.dart';
 import 'package:pretdematerielsportif/models/evenement_sportif.dart';
 
 class EventsPage extends StatefulWidget {
@@ -17,13 +16,14 @@ class EventsPage extends StatefulWidget {
 
 class _EventsPageState extends State<EventsPage> {
   Future<void> _addEvent() async {
+    final cubit = context.read<EvenementCubit>();
     final draft = await showDialog<_EventDraft>(
       context: context,
       builder: (_) => const _EventFormDialog(),
     );
     if (draft == null) return;
     try {
-      await FirestoreService.createEvent(
+      await cubit.creer(
         EvenementSportif(
           id: '',
           titre: draft.titre,
@@ -33,7 +33,7 @@ class _EventsPageState extends State<EventsPage> {
         ),
       );
     } catch (error) {
-      if (mounted) showNotice(context, 'Échec de la création : $error');
+      if (mounted) showNotice(context, AuthCubit.messageFor(error));
     }
   }
 
@@ -58,22 +58,17 @@ class _EventsPageState extends State<EventsPage> {
             ),
           ),
         const SizedBox(height: 12),
-        StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-          stream: FirestoreService.watchEvents(),
-          builder: (context, snapshot) {
-            if (snapshot.hasError) {
+        BlocBuilder<EvenementCubit, ListeState<EvenementSportif>>(
+          builder: (context, state) {
+            if (state.error != null) {
               return SurfaceCard(
-                child: Text(
-                  'Impossible de charger les événements : ${snapshot.error}',
-                ),
+                child: Text(AuthCubit.messageFor(state.error!)),
               );
             }
-            if (!snapshot.hasData) {
+            if (state.loading) {
               return const Center(child: CircularProgressIndicator());
             }
-            final events = snapshot.data!.docs
-                .map((doc) => EvenementSportif.fromMap(doc.id, doc.data()))
-                .toList();
+            final events = state.items;
             if (events.isEmpty) {
               return const SurfaceCard(
                 child: Text('Aucun événement planifié pour le moment.'),
@@ -82,7 +77,7 @@ class _EventsPageState extends State<EventsPage> {
             return Column(
               children: [
                 for (final event in events) ...[
-                  _EventCard(event: event),
+                  _EventCard(key: ValueKey(event.id), event: event),
                   const SizedBox(height: 12),
                 ],
               ],
@@ -219,9 +214,20 @@ class _EventFormDialogState extends State<_EventFormDialog> {
   );
 }
 
-class _EventCard extends StatelessWidget {
-  const _EventCard({required this.event});
+class _EventCard extends StatefulWidget {
+  const _EventCard({super.key, required this.event});
   final EvenementSportif event;
+
+  @override
+  State<_EventCard> createState() => _EventCardState();
+}
+
+class _EventCardState extends State<_EventCard> {
+  late final _participants = context.read<EvenementCubit>().participants(
+    widget.event.id,
+  );
+
+  EvenementSportif get event => widget.event;
 
   IconData get _icon {
     final sport = event.discipline.toLowerCase();
@@ -237,15 +243,12 @@ class _EventCard extends StatelessWidget {
       : const Color(0xFFE6F3E8);
 
   @override
-  Widget build(
-    BuildContext context,
-  ) => StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-    stream: FirestoreService.watchEventParticipants(event.id),
+  Widget build(BuildContext context) => StreamBuilder<Set<String>>(
+    stream: _participants,
     builder: (context, snapshot) {
-      final uid = FirebaseAuth.instance.currentUser?.uid;
-      final participants = snapshot.data?.docs ?? const [];
-      final registered =
-          uid != null && participants.any((document) => document.id == uid);
+      final membre = context.watch<AuthCubit>().state.membre;
+      final participants = snapshot.data ?? const <String>{};
+      final registered = participants.contains(membre?.uid);
       final eventDate = event.date;
       return SurfaceCard(
         child: Row(
@@ -301,35 +304,40 @@ class _EventCard extends StatelessWidget {
                     children: [
                       Icon(_icon, size: 15, color: kGreen),
                       const SizedBox(width: 5),
-                      Text(
-                        '${participants.length} participant(s)',
-                        style: const TextStyle(color: kMuted, fontSize: 11),
+                      Expanded(
+                        child: Text(
+                          '${participants.length} participant(s)',
+                          style: const TextStyle(color: kMuted, fontSize: 11),
+                        ),
                       ),
                     ],
                   ),
+                  const SizedBox(height: 8),
+                  OutlinedButton(
+                    onPressed: membre == null || !snapshot.hasData
+                        ? null
+                        : () async {
+                            try {
+                              await context
+                                  .read<EvenementCubit>()
+                                  .basculerInscription(
+                                    event.id,
+                                    membre,
+                                    inscrit: registered,
+                                  );
+                            } catch (error) {
+                              if (context.mounted) {
+                                showNotice(
+                                  context,
+                                  AuthCubit.messageFor(error),
+                                );
+                              }
+                            }
+                          },
+                    child: Text(registered ? 'Annuler' : 'Participer'),
+                  ),
                 ],
               ),
-            ),
-            const SizedBox(width: 6),
-            OutlinedButton(
-              onPressed: uid == null || !snapshot.hasData
-                  ? null
-                  : () async {
-                      try {
-                        await FirestoreService.setEventRegistration(
-                          eventId: event.id,
-                          registered: registered,
-                        );
-                      } catch (error) {
-                        if (context.mounted) {
-                          showNotice(
-                            context,
-                            'Inscription impossible : $error',
-                          );
-                        }
-                      }
-                    },
-              child: Text(registered ? 'Annuler' : 'Participer'),
             ),
           ],
         ),

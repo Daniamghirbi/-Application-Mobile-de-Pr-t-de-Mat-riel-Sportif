@@ -75,8 +75,6 @@ class _AppShellState extends State<AppShell> {
                   _TopBar(
                     initials: auth.membre?.initiales ?? '?',
                     isAdmin: auth.isAdmin,
-                    onNotification: () =>
-                        showNotice(context, 'Aucune nouvelle notification'),
                     onOpenProfile: () => setState(() => _index = 5),
                     onOpenAdmin: () => setState(() => _index = 6),
                     onSignOut: context.read<AuthCubit>().signOut,
@@ -114,14 +112,12 @@ class _TopBar extends StatelessWidget {
   const _TopBar({
     required this.initials,
     required this.isAdmin,
-    required this.onNotification,
     required this.onOpenProfile,
     required this.onOpenAdmin,
     required this.onSignOut,
   });
   final String initials;
   final bool isAdmin;
-  final VoidCallback onNotification;
   final VoidCallback onOpenProfile;
   final VoidCallback onOpenAdmin;
   final VoidCallback onSignOut;
@@ -138,11 +134,7 @@ class _TopBar extends StatelessWidget {
       child: Row(
         children: [
           const Expanded(child: BrandMark()),
-          IconButton(
-            tooltip: 'Notifications',
-            onPressed: onNotification,
-            icon: const Icon(Icons.notifications_none_rounded),
-          ),
+
           const SizedBox(width: 8),
           PopupMenuButton<String>(
             tooltip: 'Ouvrir un espace',

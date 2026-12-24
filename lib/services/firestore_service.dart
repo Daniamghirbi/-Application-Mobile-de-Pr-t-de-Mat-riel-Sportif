@@ -1,16 +1,10 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import '../models/evenement_sportif.dart';
 import '../models/maintenance.dart';
-import '../models/message.dart';
 
 class FirestoreService {
   FirestoreService._();
 
   static final _db = FirebaseFirestore.instance;
-
-  static Stream<QuerySnapshot<Map<String, dynamic>>> watchMembers() =>
-      _db.collection('membres').snapshots();
 
   static Stream<QuerySnapshot<Map<String, dynamic>>> watchMaintenances() => _db
       .collection('maintenance')
@@ -39,61 +33,4 @@ class FirestoreService {
         'statut': 'terminée',
         'dateFin': Timestamp.fromDate(DateTime.now()),
       });
-
-  static Stream<QuerySnapshot<Map<String, dynamic>>> watchEvents() =>
-      _db.collection('evenements').orderBy('date').snapshots();
-
-  static Stream<QuerySnapshot<Map<String, dynamic>>> watchEventParticipants(
-    String eventId,
-  ) => _db
-      .collection('evenements')
-      .doc(eventId)
-      .collection('participants')
-      .snapshots();
-
-  static Future<void> createEvent(EvenementSportif event) =>
-      _db.collection('evenements').add(event.toMap());
-
-  static Future<void> setEventRegistration({
-    required String eventId,
-    required bool registered,
-  }) async {
-    final user = FirebaseAuth.instance.currentUser;
-    if (user == null) throw StateError('Connecte-toi pour participer.');
-    final member = await _db.collection('membres').doc(user.uid).get();
-    final participant = _db
-        .collection('evenements')
-        .doc(eventId)
-        .collection('participants')
-        .doc(user.uid);
-    if (registered) {
-      await participant.delete();
-    } else {
-      await participant.set({
-        'uid': user.uid,
-        'nom': member.data()?['nom'] ?? user.displayName ?? 'Membre',
-        'dateInscription': FieldValue.serverTimestamp(),
-      });
-    }
-  }
-
-  static Stream<QuerySnapshot<Map<String, dynamic>>> watchMessages() =>
-      _db.collection('messages').orderBy('dateEnvoi').snapshots();
-
-  static Future<void> sendMessage(String contenu) async {
-    final user = FirebaseAuth.instance.currentUser;
-    if (user == null) throw StateError('Connecte-toi pour envoyer un message.');
-    final member = await _db.collection('membres').doc(user.uid).get();
-    await _db
-        .collection('messages')
-        .add(
-          Message(
-            id: '',
-            uid: user.uid,
-            auteurNom: member.data()?['nom'] ?? user.displayName ?? 'Membre',
-            contenu: contenu.trim(),
-            dateEnvoi: DateTime.now(),
-          ).toMap(),
-        );
-  }
 }

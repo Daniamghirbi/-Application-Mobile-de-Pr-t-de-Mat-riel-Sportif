@@ -31,15 +31,16 @@ class EmpruntState {
 
 /// Prêts visibles par l'utilisateur et actions associées.
 class EmpruntCubit extends Cubit<EmpruntState> {
-  EmpruntCubit(this._service, this._membre) : super(const EmpruntState()) {
+  EmpruntCubit(this._service, MembreSportif membre)
+    : super(const EmpruntState()) {
     _subscription = _service
-        .watch(membreId: _membre.estAdmin ? null : _membre.uid)
+        .watch(membreId: membre.estAdmin ? null : membre.uid)
         .listen(
           (liste) => emit(
             EmpruntState(
               loading: false,
               tous: liste,
-              miens: liste.where((e) => e.membreId == _membre.uid).toList(),
+              miens: liste.where((e) => e.membreId == membre.uid).toList(),
             ),
           ),
           onError: (Object error) =>
@@ -48,7 +49,6 @@ class EmpruntCubit extends Cubit<EmpruntState> {
   }
 
   final EmpruntService _service;
-  final MembreSportif _membre;
   late final StreamSubscription<List<Emprunt>> _subscription;
 
   Future<Set<String>> joursReserves(String materielId) =>
@@ -56,11 +56,12 @@ class EmpruntCubit extends Cubit<EmpruntState> {
 
   Future<void> reserver(
     Materiel materiel,
+    MembreSportif membre,
     DateTime debut,
     DateTime fin,
   ) async => _service.reserver(
     materiel: materiel,
-    membre: _membre,
+    membre: membre,
     debut: debut,
     fin: fin,
   );

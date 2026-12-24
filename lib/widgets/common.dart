@@ -61,21 +61,26 @@ class SectionHeading extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
     children: [
-      Text(
-        title,
-        style: const TextStyle(
-          color: kInk,
-          fontSize: 16,
-          fontWeight: FontWeight.w800,
+      Expanded(
+        child: Text(
+          title,
+          style: const TextStyle(
+            color: kInk,
+            fontSize: 16,
+            fontWeight: FontWeight.w800,
+          ),
         ),
       ),
-      const Spacer(),
-      Text(
-        trailing,
-        style: const TextStyle(
-          color: kGreen,
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
+      const SizedBox(width: 8),
+      Flexible(
+        child: Text(
+          trailing,
+          textAlign: TextAlign.end,
+          style: const TextStyle(
+            color: kGreen,
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
     ],

@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:pretdematerielsportif/services/message_service.dart';
+import 'package:pretdematerielsportif/services/membre_service.dart';
+import 'package:pretdematerielsportif/services/evenement_service.dart';
 import 'package:pretdematerielsportif/services/emprunt_service.dart';
 import 'package:pretdematerielsportif/services/materiel_service.dart';
 import 'package:pretdematerielsportif/services/auth_service.dart';
@@ -23,6 +26,9 @@ Future<void> main() async {
             authService: AuthService(),
             materielService: MaterielService(),
             empruntService: EmpruntService(),
+            messageService: MessageService(),
+            membreService: MembreService(),
+            evenementService: EvenementService(),
           )
         : const _FirebaseUnavailableApp(),
   );
@@ -34,16 +40,25 @@ class SportAssociatifApp extends StatelessWidget {
     required this.authService,
     required this.materielService,
     required this.empruntService,
+    required this.messageService,
+    required this.membreService,
+    required this.evenementService,
   });
   final AuthService authService;
   final MaterielService materielService;
   final EmpruntService empruntService;
+  final MessageService messageService;
+  final MembreService membreService;
+  final EvenementService evenementService;
 
   @override
   Widget build(BuildContext context) => MultiRepositoryProvider(
     providers: [
       RepositoryProvider.value(value: materielService),
       RepositoryProvider.value(value: empruntService),
+      RepositoryProvider.value(value: messageService),
+      RepositoryProvider.value(value: membreService),
+      RepositoryProvider.value(value: evenementService),
     ],
     child: BlocProvider(
       create: (_) => AuthCubit(authService),

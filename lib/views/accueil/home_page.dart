@@ -1,5 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:pretdematerielsportif/models/evenement_sportif.dart';
+import 'package:pretdematerielsportif/utils/helpers.dart';
+import 'package:pretdematerielsportif/view_models/auth_cubit.dart';
+import 'package:pretdematerielsportif/view_models/emprunt_cubit.dart';
+import 'package:pretdematerielsportif/view_models/evenement_cubit.dart';
 import 'package:pretdematerielsportif/view_models/materiel_cubit.dart';
 import 'package:pretdematerielsportif/widgets/materiel_card.dart';
 import 'package:pretdematerielsportif/utils/constants.dart';
@@ -11,13 +16,19 @@ class HomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final membre = context.watch<AuthCubit>().state.membre;
+    final emprunts = context.watch<EmpruntCubit>().state;
+    context.watch<EvenementCubit>();
+    final evenements = context.read<EvenementCubit>().aVenir(DateTime.now());
     return PageFrame(
       child: ListView(
         padding: const EdgeInsets.fromLTRB(30, 28, 30, 40),
         children: [
-          const Text(
-            'JEUDI 16 OCTOBRE',
-            style: TextStyle(
+          Text(
+            MaterialLocalizations.of(
+              context,
+            ).formatFullDate(DateTime.now()).toUpperCase(),
+            style: const TextStyle(
               color: kMuted,
               letterSpacing: 1.1,
               fontSize: 11,
@@ -25,9 +36,9 @@ class HomePage extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          const Text(
-            'Bienvenue 👋',
-            style: TextStyle(
+          Text(
+            'Bienvenue ${membre?.nom ?? ''} 👋',
+            style: const TextStyle(
               fontSize: 30,
               height: 1.15,
               fontWeight: FontWeight.w800,
@@ -42,10 +53,7 @@ class HomePage extends StatelessWidget {
           const SizedBox(height: 24),
           _HeroCard(onExplore: () => openTab(context, 1)),
           const SizedBox(height: 26),
-          const SectionHeading(
-            title: 'Votre activité',
-            trailing: 'Cette semaine',
-          ),
+          const SectionHeading(title: 'Votre activité', trailing: ''),
           const SizedBox(height: 13),
           LayoutBuilder(
             builder: (context, constraints) {
@@ -57,29 +65,29 @@ class HomePage extends StatelessWidget {
                 children: [
                   SizedBox(
                     width: width,
-                    child: const _StatCard(
+                    child: _StatCard(
                       icon: Icons.inventory_2_outlined,
-                      number: '02',
+                      number: '${emprunts.enCours.length}',
                       label: 'Emprunts en cours',
-                      tint: Color(0xFFE8F3EB),
+                      tint: const Color(0xFFE8F3EB),
                     ),
                   ),
                   SizedBox(
                     width: width,
-                    child: const _StatCard(
+                    child: _StatCard(
                       icon: Icons.event_outlined,
-                      number: '01',
-                      label: 'Événement à venir',
-                      tint: Color(0xFFFFF1DF),
+                      number: '${evenements.length}',
+                      label: 'Événements à venir',
+                      tint: const Color(0xFFFFF1DF),
                     ),
                   ),
                   SizedBox(
                     width: width,
-                    child: const _StatCard(
+                    child: _StatCard(
                       icon: Icons.bookmark_border_rounded,
-                      number: '01',
-                      label: 'Réservation en attente',
-                      tint: Color(0xFFEAF0FA),
+                      number: '${emprunts.enAttente.length}',
+                      label: 'Réservations en attente',
+                      tint: const Color(0xFFEAF0FA),
                     ),
                   ),
                 ],
@@ -87,14 +95,11 @@ class HomePage extends StatelessWidget {
             },
           ),
           const SizedBox(height: 27),
-          const SectionHeading(
-            title: 'À découvrir',
-            trailing: 'Voir le catalogue',
-          ),
+          const SectionHeading(title: 'Nouveautés', trailing: ''),
           const SizedBox(height: 13),
           const _EquipmentRow(),
           const SizedBox(height: 24),
-          const _NextEventCard(),
+          if (evenements.isNotEmpty) _NextEventCard(event: evenements.first),
         ],
       ),
     );
@@ -221,19 +226,21 @@ class _StatCard extends StatelessWidget {
           child: Icon(icon, color: kGreen, size: 21),
         ),
         const SizedBox(width: 13),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              number,
-              style: const TextStyle(
-                color: kInk,
-                fontSize: 21,
-                fontWeight: FontWeight.w800,
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                number,
+                style: const TextStyle(
+                  color: kInk,
+                  fontSize: 21,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
-            ),
-            Text(label, style: const TextStyle(color: kMuted, fontSize: 12)),
-          ],
+              Text(label, style: const TextStyle(color: kMuted, fontSize: 12)),
+            ],
+          ),
         ),
       ],
     ),
@@ -241,7 +248,8 @@ class _StatCard extends StatelessWidget {
 }
 
 class _NextEventCard extends StatelessWidget {
-  const _NextEventCard();
+  const _NextEventCard({required this.event});
+  final EvenementSportif event;
   @override
   Widget build(BuildContext context) => SurfaceCard(
     child: Row(
@@ -259,11 +267,11 @@ class _NextEventCard extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 13),
-        const Expanded(
+        Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              const Text(
                 'PROCHAIN RENDEZ-VOUS',
                 style: TextStyle(
                   color: kMuted,
@@ -272,10 +280,13 @@ class _NextEventCard extends StatelessWidget {
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              SizedBox(height: 4),
+              const SizedBox(height: 4),
               Text(
-                'Tournoi amical · Dimanche 18 oct.',
-                style: TextStyle(color: kInk, fontWeight: FontWeight.w700),
+                '${event.titre} · ${formatDate(event.date)}',
+                style: const TextStyle(
+                  color: kInk,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ],
           ),
