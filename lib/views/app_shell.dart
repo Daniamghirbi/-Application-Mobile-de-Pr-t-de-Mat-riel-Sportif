@@ -62,9 +62,7 @@ class _AppShellState extends State<AppShell> {
           children: [
             if (wide)
               NavigationRail(
-                selectedIndex: _index
-                    .clamp(0, _destinations.length - 1)
-                    .toInt(),
+                selectedIndex: _index < _destinations.length ? _index : null,
                 onDestinationSelected: (value) =>
                     setState(() => _index = value),
                 labelType: NavigationRailLabelType.all,
@@ -110,6 +108,10 @@ class _AppShellState extends State<AppShell> {
       bottomNavigationBar: wide
           ? null
           : NavigationBar(
+              // Aucun onglet surligné dans le profil et l'espace admin.
+              indicatorColor: _index < _destinations.length
+                  ? null
+                  : Colors.transparent,
               selectedIndex: _index.clamp(0, _destinations.length - 1).toInt(),
               onDestinationSelected: (value) => setState(() => _index = value),
               destinations: [

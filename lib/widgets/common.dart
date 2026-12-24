@@ -73,13 +73,16 @@ class SectionHeading extends StatelessWidget {
       ),
       const SizedBox(width: 8),
       Flexible(
-        child: Text(
-          trailing,
-          textAlign: TextAlign.end,
-          style: const TextStyle(
-            color: kGreen,
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
+        child: Align(
+          alignment: Alignment.centerRight,
+          child: Text(
+            trailing,
+            textAlign: TextAlign.end,
+            style: const TextStyle(
+              color: kGreen,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
       ),
