@@ -1,0 +1,344 @@
+import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:pretdematerielsportif/utils/constants.dart';
+import 'package:pretdematerielsportif/widgets/common.dart';
+import 'package:pretdematerielsportif/services/auth_service.dart';
+import 'package:pretdematerielsportif/services/firestore_service.dart';
+import 'package:pretdematerielsportif/models/evenement_sportif.dart';
+
+class EventsPage extends StatefulWidget {
+  const EventsPage({super.key});
+
+  @override
+  State<EventsPage> createState() => _EventsPageState();
+}
+
+class _EventsPageState extends State<EventsPage> {
+  late final Future<bool> _isAdmin = AuthService.hasAdminRole();
+
+  Future<void> _addEvent() async {
+    final draft = await showDialog<_EventDraft>(
+      context: context,
+      builder: (_) => const _EventFormDialog(),
+    );
+    if (draft == null) return;
+    try {
+      await FirestoreService.createEvent(
+        EvenementSportif(
+          id: '',
+          titre: draft.titre,
+          discipline: draft.discipline,
+          lieu: draft.lieu,
+          date: draft.date,
+        ),
+      );
+    } catch (error) {
+      if (mounted) showNotice(context, 'Échec de la création : $error');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => PageFrame(
+    child: ListView(
+      padding: const EdgeInsets.all(28),
+      children: [
+        const TitleBlock(
+          eyebrow: 'LA VIE DU CLUB',
+          title: 'Événements sportifs',
+          subtitle: 'Découvrez les prochaines activités et inscrivez-vous.',
+        ),
+        const SizedBox(height: 18),
+        FutureBuilder<bool>(
+          future: _isAdmin,
+          builder: (context, adminSnapshot) => adminSnapshot.data == true
+              ? Align(
+                  alignment: Alignment.centerLeft,
+                  child: FilledButton.icon(
+                    onPressed: _addEvent,
+                    icon: const Icon(Icons.add),
+                    label: const Text('Créer un événement'),
+                  ),
+                )
+              : const SizedBox.shrink(),
+        ),
+        const SizedBox(height: 12),
+        StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+          stream: FirestoreService.watchEvents(),
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return SurfaceCard(
+                child: Text(
+                  'Impossible de charger les événements : ${snapshot.error}',
+                ),
+              );
+            }
+            if (!snapshot.hasData) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            final events = snapshot.data!.docs
+                .map((doc) => EvenementSportif.fromMap(doc.id, doc.data()))
+                .toList();
+            if (events.isEmpty) {
+              return const SurfaceCard(
+                child: Text('Aucun événement planifié pour le moment.'),
+              );
+            }
+            return Column(
+              children: [
+                for (final event in events) ...[
+                  _EventCard(event: event),
+                  const SizedBox(height: 12),
+                ],
+              ],
+            );
+          },
+        ),
+      ],
+    ),
+  );
+}
+
+class _EventDraft {
+  const _EventDraft(this.titre, this.discipline, this.lieu, this.date);
+  final String titre;
+  final String discipline;
+  final String lieu;
+  final DateTime date;
+}
+
+class _EventFormDialog extends StatefulWidget {
+  const _EventFormDialog();
+
+  @override
+  State<_EventFormDialog> createState() => _EventFormDialogState();
+}
+
+class _EventFormDialogState extends State<_EventFormDialog> {
+  final _formKey = GlobalKey<FormState>();
+  final _titre = TextEditingController();
+  final _discipline = TextEditingController();
+  final _lieu = TextEditingController();
+  DateTime _date = DateTime.now().add(const Duration(days: 1));
+  TimeOfDay _time = const TimeOfDay(hour: 9, minute: 0);
+
+  @override
+  void dispose() {
+    _titre.dispose();
+    _discipline.dispose();
+    _lieu.dispose();
+    super.dispose();
+  }
+
+  String? _required(String? value) =>
+      value == null || value.trim().isEmpty ? 'Champ obligatoire.' : null;
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Créer un événement'),
+    content: Form(
+      key: _formKey,
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextFormField(
+              controller: _titre,
+              decoration: const InputDecoration(labelText: 'Titre'),
+              validator: _required,
+            ),
+            TextFormField(
+              controller: _discipline,
+              decoration: const InputDecoration(
+                labelText: 'Sport / discipline',
+              ),
+              validator: _required,
+            ),
+            TextFormField(
+              controller: _lieu,
+              decoration: const InputDecoration(labelText: 'Lieu'),
+              validator: _required,
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: TextButton.icon(
+                    onPressed: () async {
+                      final value = await showDatePicker(
+                        context: context,
+                        initialDate: _date,
+                        firstDate: DateTime.now(),
+                        lastDate: DateTime.now().add(const Duration(days: 730)),
+                      );
+                      if (value != null) setState(() => _date = value);
+                    },
+                    icon: const Icon(Icons.calendar_month_outlined),
+                    label: Text('${_date.day}/${_date.month}/${_date.year}'),
+                  ),
+                ),
+                TextButton.icon(
+                  onPressed: () async {
+                    final value = await showTimePicker(
+                      context: context,
+                      initialTime: _time,
+                    );
+                    if (value != null) setState(() => _time = value);
+                  },
+                  icon: const Icon(Icons.schedule),
+                  label: Text(_time.format(context)),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Annuler'),
+      ),
+      FilledButton(
+        onPressed: () {
+          if (!_formKey.currentState!.validate()) return;
+          Navigator.pop(
+            context,
+            _EventDraft(
+              _titre.text.trim(),
+              _discipline.text.trim(),
+              _lieu.text.trim(),
+              DateTime(
+                _date.year,
+                _date.month,
+                _date.day,
+                _time.hour,
+                _time.minute,
+              ),
+            ),
+          );
+        },
+        child: const Text('Enregistrer'),
+      ),
+    ],
+  );
+}
+
+class _EventCard extends StatelessWidget {
+  const _EventCard({required this.event});
+  final EvenementSportif event;
+
+  IconData get _icon {
+    final sport = event.discipline.toLowerCase();
+    if (sport.contains('tennis')) return Icons.sports_tennis_rounded;
+    if (sport.contains('course') || sport.contains('run')) {
+      return Icons.directions_run_rounded;
+    }
+    return Icons.sports_soccer_rounded;
+  }
+
+  Color get _tint => event.discipline.toLowerCase().contains('tennis')
+      ? const Color(0xFFFFF2D9)
+      : const Color(0xFFE6F3E8);
+
+  @override
+  Widget build(
+    BuildContext context,
+  ) => StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+    stream: FirestoreService.watchEventParticipants(event.id),
+    builder: (context, snapshot) {
+      final uid = FirebaseAuth.instance.currentUser?.uid;
+      final participants = snapshot.data?.docs ?? const [];
+      final registered =
+          uid != null && participants.any((document) => document.id == uid);
+      final eventDate = event.date;
+      return SurfaceCard(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Container(
+              width: 58,
+              padding: const EdgeInsets.symmetric(vertical: 9),
+              decoration: BoxDecoration(
+                color: _tint,
+                borderRadius: BorderRadius.circular(13),
+              ),
+              child: Column(
+                children: [
+                  Text(
+                    '${eventDate.day}',
+                    style: const TextStyle(
+                      fontSize: 21,
+                      color: kGreen,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  Text(
+                    '${eventDate.month.toString().padLeft(2, '0')}/${eventDate.year}',
+                    style: const TextStyle(
+                      color: kGreen,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 13),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    event.titre,
+                    style: const TextStyle(
+                      color: kInk,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${event.discipline} · ${event.lieu} · ${TimeOfDay.fromDateTime(eventDate).format(context)}',
+                    style: const TextStyle(color: kMuted, fontSize: 12),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Icon(_icon, size: 15, color: kGreen),
+                      const SizedBox(width: 5),
+                      Text(
+                        '${participants.length} participant(s)',
+                        style: const TextStyle(color: kMuted, fontSize: 11),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 6),
+            OutlinedButton(
+              onPressed: uid == null || !snapshot.hasData
+                  ? null
+                  : () async {
+                      try {
+                        await FirestoreService.setEventRegistration(
+                          eventId: event.id,
+                          registered: registered,
+                        );
+                      } catch (error) {
+                        if (context.mounted) {
+                          showNotice(
+                            context,
+                            'Inscription impossible : $error',
+                          );
+                        }
+                      }
+                    },
+              child: Text(registered ? 'Annuler' : 'Participer'),
+            ),
+          ],
+        ),
+      );
+    },
+  );
+}
