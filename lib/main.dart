@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:pretdematerielsportif/services/maintenance_service.dart';
 import 'package:pretdematerielsportif/services/message_service.dart';
 import 'package:pretdematerielsportif/services/membre_service.dart';
 import 'package:pretdematerielsportif/services/evenement_service.dart';
@@ -29,6 +30,7 @@ Future<void> main() async {
             messageService: MessageService(),
             membreService: MembreService(),
             evenementService: EvenementService(),
+            maintenanceService: MaintenanceService(),
           )
         : const _FirebaseUnavailableApp(),
   );
@@ -43,6 +45,7 @@ class SportAssociatifApp extends StatelessWidget {
     required this.messageService,
     required this.membreService,
     required this.evenementService,
+    required this.maintenanceService,
   });
   final AuthService authService;
   final MaterielService materielService;
@@ -50,6 +53,7 @@ class SportAssociatifApp extends StatelessWidget {
   final MessageService messageService;
   final MembreService membreService;
   final EvenementService evenementService;
+  final MaintenanceService maintenanceService;
 
   @override
   Widget build(BuildContext context) => MultiRepositoryProvider(
@@ -59,6 +63,7 @@ class SportAssociatifApp extends StatelessWidget {
       RepositoryProvider.value(value: messageService),
       RepositoryProvider.value(value: membreService),
       RepositoryProvider.value(value: evenementService),
+      RepositoryProvider.value(value: maintenanceService),
     ],
     child: BlocProvider(
       create: (_) => AuthCubit(authService),

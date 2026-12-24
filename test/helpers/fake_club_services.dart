@@ -1,3 +1,5 @@
+import 'package:pretdematerielsportif/models/maintenance.dart';
+import 'package:pretdematerielsportif/services/maintenance_service.dart';
 import 'package:pretdematerielsportif/models/evenement_sportif.dart';
 import 'package:pretdematerielsportif/models/membre_sportif.dart';
 import 'package:pretdematerielsportif/models/message.dart';
@@ -58,4 +60,27 @@ class FakeEvenementService implements EvenementService {
 
   @override
   Future<void> desinscrire(String id, String uid) async {}
+}
+
+class FakeMaintenanceService implements MaintenanceService {
+  @override
+  Stream<List<Maintenance>> watch() => Stream.value([
+    Maintenance(
+      id: 'r1',
+      materielId: '',
+      materielNom: 'Filet',
+      description: 'Maille cassée',
+      dateDebut: DateTime(2026, 12, 20),
+    ),
+  ]);
+
+  @override
+  Future<void> creer({
+    required String materielNom,
+    required String description,
+    double? cout,
+  }) async {}
+
+  @override
+  Future<void> terminer(String id) async {}
 }

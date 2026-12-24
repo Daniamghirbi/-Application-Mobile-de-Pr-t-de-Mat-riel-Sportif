@@ -26,6 +26,7 @@ void main() {
         messageService: messages,
         membreService: FakeMembreService(),
         evenementService: FakeEvenementService(),
+        maintenanceService: FakeMaintenanceService(),
       ),
     );
   }
@@ -80,5 +81,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(titre), findsOneWidget);
     }
+
+    await tester.scrollUntilVisible(
+      find.text('Maintenance'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Maintenance'));
+    await tester.pumpAndSettle();
+    expect(find.text('Filet'), findsOneWidget);
   });
 }

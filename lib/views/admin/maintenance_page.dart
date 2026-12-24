@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:pretdematerielsportif/utils/constants.dart';
 import 'package:pretdematerielsportif/widgets/common.dart';
-import 'package:pretdematerielsportif/services/firestore_service.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:pretdematerielsportif/view_models/auth_cubit.dart';
+import 'package:pretdematerielsportif/view_models/liste_cubit.dart';
+import 'package:pretdematerielsportif/view_models/maintenance_cubit.dart';
 import 'package:pretdematerielsportif/models/maintenance.dart';
 
 class MaintenanceManagementPage extends StatefulWidget {
@@ -15,27 +17,28 @@ class MaintenanceManagementPage extends StatefulWidget {
 
 class _MaintenanceManagementPageState extends State<MaintenanceManagementPage> {
   Future<void> _addMaintenance() async {
+    final cubit = context.read<MaintenanceCubit>();
     final draft = await showDialog<_MaintenanceDraft>(
       context: context,
       builder: (_) => const _MaintenanceFormDialog(),
     );
     if (draft == null) return;
     try {
-      await FirestoreService.createMaintenance(
+      await cubit.creer(
         materielNom: draft.materielNom,
         description: draft.description,
         cout: draft.cout,
       );
     } catch (error) {
-      if (mounted) showNotice(context, 'Échec de l’enregistrement : $error');
+      if (mounted) showNotice(context, AuthCubit.messageFor(error));
     }
   }
 
   Future<void> _finishMaintenance(Maintenance maintenance) async {
     try {
-      await FirestoreService.finishMaintenance(maintenance.id);
+      await context.read<MaintenanceCubit>().terminer(maintenance.id);
     } catch (error) {
-      if (mounted) showNotice(context, 'Impossible de mettre à jour : $error');
+      if (mounted) showNotice(context, AuthCubit.messageFor(error));
     }
   }
 
@@ -64,22 +67,17 @@ class _MaintenanceManagementPageState extends State<MaintenanceManagementPage> {
             ),
           ),
           const SizedBox(height: 18),
-          StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-            stream: FirestoreService.watchMaintenances(),
-            builder: (context, snapshot) {
-              if (snapshot.hasError) {
+          BlocBuilder<MaintenanceCubit, ListeState<Maintenance>>(
+            builder: (context, state) {
+              if (state.error != null) {
                 return SurfaceCard(
-                  child: Text(
-                    'Impossible de charger les réparations. Vérifie les règles Firestore de la collection maintenance.\n${snapshot.error}',
-                  ),
+                  child: Text(AuthCubit.messageFor(state.error!)),
                 );
               }
-              if (!snapshot.hasData) {
+              if (state.loading) {
                 return const Center(child: CircularProgressIndicator());
               }
-              final records = snapshot.data!.docs
-                  .map((doc) => Maintenance.fromMap(doc.id, doc.data()))
-                  .toList();
+              final records = state.items;
               if (records.isEmpty) {
                 return const SurfaceCard(
                   child: Text('Aucune réparation enregistrée.'),

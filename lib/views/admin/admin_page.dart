@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:pretdematerielsportif/services/maintenance_service.dart';
+import 'package:pretdematerielsportif/view_models/maintenance_cubit.dart';
 import 'package:pretdematerielsportif/models/membre_sportif.dart';
 import 'package:pretdematerielsportif/view_models/liste_cubit.dart';
 import 'package:pretdematerielsportif/view_models/membre_cubit.dart';
@@ -122,7 +124,12 @@ class AdminDashboardPage extends StatelessWidget {
                 } else if (action.$2 == 'Maintenance') {
                   Navigator.of(context).push(
                     MaterialPageRoute<void>(
-                      builder: (_) => const MaintenanceManagementPage(),
+                      builder: (_) => BlocProvider(
+                        create: (context) => MaintenanceCubit(
+                          context.read<MaintenanceService>(),
+                        ),
+                        child: const MaintenanceManagementPage(),
+                      ),
                     ),
                   );
                 } else if (action.$2 == 'Membres') {
