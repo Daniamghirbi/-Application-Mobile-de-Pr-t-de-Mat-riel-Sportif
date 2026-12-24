@@ -91,4 +91,20 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Filet'), findsOneWidget);
   });
+
+  testWidgets('le libellé suit l’espace affiché', (tester) async {
+    await open(tester);
+    tester.view.physicalSize = const Size(1200, 900);
+    service.session.add('u1');
+    await tester.pump();
+    service.profil.add(membreTest(role: 'admin'));
+    await tester.pumpAndSettle();
+    expect(find.text('Membre'), findsOneWidget);
+    await tester.tap(find.text('TM'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Espace administrateur'));
+    await tester.pumpAndSettle();
+    expect(find.text('Administrateur'), findsOneWidget);
+    expect(find.text('Membre'), findsNothing);
+  });
 }

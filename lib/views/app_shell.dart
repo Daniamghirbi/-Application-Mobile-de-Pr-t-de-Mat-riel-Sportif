@@ -75,6 +75,7 @@ class _AppShellState extends State<AppShell> {
                   _TopBar(
                     initials: auth.membre?.initiales ?? '?',
                     isAdmin: auth.isAdmin,
+                    espaceAdmin: auth.isAdmin && _index == 6,
                     onOpenProfile: () => setState(() => _index = 5),
                     onOpenAdmin: () => setState(() => _index = 6),
                     onSignOut: context.read<AuthCubit>().signOut,
@@ -112,12 +113,16 @@ class _TopBar extends StatelessWidget {
   const _TopBar({
     required this.initials,
     required this.isAdmin,
+    required this.espaceAdmin,
     required this.onOpenProfile,
     required this.onOpenAdmin,
     required this.onSignOut,
   });
   final String initials;
   final bool isAdmin;
+
+  /// L'écran affiché est l'espace administrateur.
+  final bool espaceAdmin;
   final VoidCallback onOpenProfile;
   final VoidCallback onOpenAdmin;
   final VoidCallback onSignOut;
@@ -175,7 +180,7 @@ class _TopBar extends StatelessWidget {
           if (MediaQuery.sizeOf(context).width >= 600) ...[
             const SizedBox(width: 10),
             Text(
-              isAdmin ? 'Administrateur' : 'Membre',
+              espaceAdmin ? 'Administrateur' : 'Membre',
               style: const TextStyle(color: kInk, fontWeight: FontWeight.w600),
             ),
           ],
