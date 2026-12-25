@@ -181,7 +181,7 @@ class _HeroCard extends StatelessWidget {
                   label: const Text('Explorer le matériel'),
                   style: FilledButton.styleFrom(
                     backgroundColor: Colors.white,
-                    foregroundColor: context.accent,
+                    foregroundColor: kGreen,
                   ),
                 ),
               ],
