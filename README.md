@@ -29,10 +29,13 @@ Chaque jour réservé est un document `materiel/{id}/creneaux/{AAAA-MM-JJ}`, cr�
 
 Prérequis : Flutter 3.50, Android Studio avec le SDK Android 36, JDK 17 ou plus récent. Sous Windows, placer le projet dans un chemin sans accent.
 
-1. Dans Firebase, activer la connexion E-mail/Mot de passe et créer une base Firestore.
-2. Ajouter une application Android `com.example.pretdematerielsportif` et placer `google-services.json` dans `android/app/`.
+Le projet est déjà relié à sa base Firebase : lancer `flutter pub get`, puis `flutter run`.
+
+Pour utiliser un autre projet Firebase :
+
+1. Activer la connexion E-mail/Mot de passe et créer une base Firestore.
+2. Ajouter une application Android `com.example.pretdematerielsportif`, remplacer `android/app/google-services.json` et adapter `lib/utils/firebase_config.dart`.
 3. Publier le contenu de `firestore.rules` dans la console Firebase.
-4. Lancer `flutter pub get`, puis `flutter run`.
 
 Pour créer le premier administrateur, s'inscrire dans l'application, puis mettre `role` à `admin` dans son document `membres/{uid}`.
 

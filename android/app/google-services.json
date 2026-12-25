@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "126777142958",
+    "project_id": "pretdematerielsportif",
+    "storage_bucket": "pretdematerielsportif.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:126777142958:android:263d4ca72ec350d84c473f",
+        "android_client_info": {
+          "package_name": "com.example.pretdematerielsportif"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBJiP6PwdDYL6Nyz5Md01vufm5I80cltc4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
