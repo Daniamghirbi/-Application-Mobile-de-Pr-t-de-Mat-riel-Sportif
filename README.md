@@ -6,8 +6,11 @@ Application Flutter et Firebase de prêt de matériel sportif pour une associati
 
 | Rôle | Accès |
 |---|---|
-| Membre | Catalogue avec recherche et filtres, réservation par dates, suivi et annulation de ses demandes, événements, messagerie, profil |
-| Administrateur | Accès membre, plus : inventaire, validation, remise et retour des prêts, comptes membres, événements, maintenance, modération des messages |
+| Visiteur | Matériel proposé au prêt et événements, sans compte |
+| Membre | Catalogue avec recherche et filtres, fiche matériel, réservation par dates, prolongation, signalement de défaut, calendrier des événements, messagerie, profil |
+| Administrateur | Accès membre, plus : inventaire, validation, remise, prolongation et retour des prêts, alertes, comptes membres, événements, maintenance, modération des messages |
+
+L'interface suit le mode clair ou sombre du téléphone. Le mode d'emploi est dans le [guide utilisateur](docs/guide-utilisateur.md).
 
 ## Architecture (MVVM)
 
@@ -20,7 +23,7 @@ Application Flutter et Firebase de prêt de matériel sportif pour une associati
 
 `en attente` → `approuvé` → `emprunté` → `retourné` (ou `refusé` / `annulé`).
 
-Chaque jour réservé est un document `materiel/{id}/creneaux/{AAAA-MM-JJ}`, créé dans la même transaction que la demande. Deux réservations du même objet le même jour sont donc impossibles. Un objet ne peut pas être remis à un membre tant que le précédent ne l'a pas rendu. Un prêt dure 14 jours au maximum.
+Chaque jour réservé est un document `materiel/{id}/creneaux/{AAAA-MM-JJ}`, créé dans la même transaction que la demande. Deux réservations du même objet le même jour sont donc impossibles. Un objet ne peut pas être remis à un membre tant que le précédent ne l'a pas rendu. Une réservation dure 14 jours au maximum ; chaque prolongation accordée ajoute jusqu'à 7 jours, verrouillés de la même façon.
 
 ## Installation
 
@@ -37,7 +40,7 @@ APK : `flutter build apk --release`, généré dans `build/app/outputs/flutter-a
 
 ## Maquettes
 
-Les 12 écrans sont dans [`docs/maquettes`](docs/maquettes) : `maquettes-figma.svg` s'importe dans Figma, `maquettes.pdf` se lit partout.
+Les 14 écrans sont dans [`docs/maquettes`](docs/maquettes) : `maquettes-figma.svg` s'importe dans Figma, `maquettes.pdf` se lit partout.
 
 ![Aperçu des maquettes](docs/maquettes/apercu.png)
 
@@ -48,4 +51,4 @@ Les 12 écrans sont dans [`docs/maquettes`](docs/maquettes) : `maquettes-figma.s
 
 ## Limites
 
-Firebase Storage n'est pas activé, pour rester sur le forfait gratuit Spark : le matériel est illustré par des icônes. Le scan QR et les notifications push ne sont pas inclus.
+Firebase Storage n'est pas activé, pour rester sur le forfait gratuit Spark : le matériel est illustré par des icônes. Ne sont pas inclus : scan QR, notifications push, avis et notes, liste de souhaits, forum par discipline, import/export et rapports.
