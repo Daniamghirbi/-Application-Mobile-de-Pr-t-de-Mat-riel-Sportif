@@ -40,6 +40,8 @@ APK : `flutter build apk --release`, généré dans `build/app/outputs/flutter-a
 
 ## Maquettes
 
+Fichier Figma interactif : [ouvrir les maquettes](https://www.figma.com/design/frVdzr7mmMehUgVcD5DMqt/SportAssociatif). Pour naviguer entre les écrans : [lancer le prototype](https://www.figma.com/proto/frVdzr7mmMehUgVcD5DMqt/SportAssociatif).
+
 Les 14 écrans sont dans [`docs/maquettes`](docs/maquettes) : `maquettes-figma.svg` s'importe dans Figma, `maquettes.pdf` se lit partout.
 
 ![Aperçu des maquettes](docs/maquettes/apercu.png)
